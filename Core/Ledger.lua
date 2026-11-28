@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: Core/Ledger.lua
+-- Tradekeeper: Core/Ledger.lua
 -- Keeper's Ledger: what mats each of your characters has (bags and bank),
 -- and the "Other characters" lines in item tooltips.
 
@@ -135,7 +135,7 @@ local function AddLedgerLines(tooltip, id)
   local total = 0
   for _, r in ipairs(rows) do total = total + r.bags + r.bank end
   tooltip:AddLine(" ")
-  tooltip:AddDoubleLine(IconTag(12) .. " Stockkeeper", "total " .. total, 1, 0.82, 0, 1, 1, 1)
+  tooltip:AddDoubleLine(IconTag(12) .. " Tradekeeper", "total " .. total, 1, 0.82, 0, 1, 1, 1)
   for i, r in ipairs(rows) do
     if i > 6 then tooltip:AddLine("  +" .. (#rows - 6) .. " more", 0.6, 0.6, 0.6) break end
     local where = {}
@@ -161,4 +161,4 @@ function HookTooltips()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Ledger.lua"] = "2.9.9"
+ns.stamps["Core/Ledger.lua"] = "3.0.0"

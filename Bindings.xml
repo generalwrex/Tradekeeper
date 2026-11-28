@@ -1,13 +1,13 @@
-<!-- Stockkeeper by generalwrex. Created 2026-11-28. -->
+<!-- Tradekeeper by generalwrex. Created 2026-11-28. -->
 <!-- Read the LICENSE file before using any of this code. -->
 <Bindings>
-  <Binding name="STOCKKEEPER_MARKSALE" header="STOCKKEEPER" category="ADDONS">
-    StockkeeperMarkHovered()
+  <Binding name="TRADEKEEPER_MARKSALE" header="TRADEKEEPER" category="ADDONS">
+    TradekeeperMarkHovered()
   </Binding>
-  <Binding name="STOCKKEEPER_SELLMODE" category="ADDONS">
-    StockkeeperToggleSellMode()
+  <Binding name="TRADEKEEPER_SELLMODE" category="ADDONS">
+    TradekeeperToggleSellMode()
   </Binding>
-  <Binding name="STOCKKEEPER_ITEMMENU" category="ADDONS">
-    StockkeeperMenuHovered()
+  <Binding name="TRADEKEEPER_ITEMMENU" category="ADDONS">
+    TradekeeperMenuHovered()
   </Binding>
 </Bindings>

@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: Core/Scan.lua
+-- Tradekeeper: Core/Scan.lua
 -- Reads your recipes: which mats they use, which are gray, what they make.
 
 local ADDON, ns = ...
@@ -36,7 +36,7 @@ function MatUse(id)
   return usable, old, any, made
 end
 
--- Is this item a crafting mat Stockkeeper should move?
+-- Is this item a crafting mat Tradekeeper should move?
 function IsMat(id)
   if not id then return false end
   if db.blacklist[id] or TOOLS[id] or NOT_MATS[id] then return false end
@@ -239,4 +239,4 @@ function QueueScan()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Scan.lua"] = "2.9.9"
+ns.stamps["Core/Scan.lua"] = "3.0.0"

@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: UI/Ledger.lua
+-- Tradekeeper: UI/Ledger.lua
 -- The Keeper's Ledger window: stock targets, and your mats across characters.
 
 local ADDON, ns = ...
@@ -161,9 +161,9 @@ end
 ns.AddStock = AddStock
 
 local function BuildLedger()
-  local ok, w = pcall(CreateFrame, "Frame", "StockkeeperLedger", UIParent, "PortraitFrameTemplate")
+  local ok, w = pcall(CreateFrame, "Frame", "TradekeeperLedger", UIParent, "PortraitFrameTemplate")
   if not (ok and w) then
-    w = CreateFrame("Frame", "StockkeeperLedger", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    w = CreateFrame("Frame", "TradekeeperLedger", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     if w.SetBackdrop then
       w:SetBackdrop({ edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", edgeSize = 24,
         insets = { left = 6, right = 6, top = 6, bottom = 6 } })
@@ -371,7 +371,7 @@ local function BuildLedger()
     t:AddLine("Mark safe to sell")
     t:AddLine("Click, then click items in your bags to mark (or unmark) them. Works with bag addons. Click again or press Escape to stop.", 1, 1, 1, true)
     t:AddLine("It's only a note in the item's tooltip, so you know later it's fine to vendor or sell. Nothing else changes.", 1, 1, 1, true)
-    t:AddLine("You can also drop an item here, right-click it in the list below, or hover it and press your Stockkeeper key (Key Bindings > AddOns).", 0.6, 0.6, 0.6, true)
+    t:AddLine("You can also drop an item here, right-click it in the list below, or hover it and press your Tradekeeper key (Key Bindings > AddOns).", 0.6, 0.6, 0.6, true)
   end)
   w.saleButton = sale
   sale:SetPoint("TOPRIGHT", w, "TOPRIGHT", -PAD, y + 1)
@@ -397,7 +397,7 @@ local function BuildLedger()
       RefreshLedger()
     end)
   end)
-  tinsert(UISpecialFrames, "StockkeeperLedger")
+  tinsert(UISpecialFrames, "TradekeeperLedger")
   ledger = w
 end
 
@@ -407,7 +407,7 @@ function ToggleLedger()
 end
 ns.ToggleLedger = ToggleLedger
 
--- Alt + right-click an item in your bags (or bank): a small Stockkeeper menu
+-- Alt + right-click an item in your bags (or bank): a small Tradekeeper menu
 local function ItemMenu(id)
   local name = ItemName(id)
   if MenuUtil and MenuUtil.CreateContextMenu then
@@ -429,18 +429,18 @@ local function ItemMenu(id)
   end
 end
 
--- Key binding (Key Bindings > AddOns > Stockkeeper): hover any item, press the key.
+-- Key binding (Key Bindings > AddOns > Tradekeeper): hover any item, press the key.
 -- Works with any bag addon, since it only reads the tooltip.
-_G.BINDING_HEADER_STOCKKEEPER = "Stockkeeper"
-_G.BINDING_NAME_STOCKKEEPER_MARKSALE = "Mark hovered item safe to sell"
-_G.BINDING_NAME_STOCKKEEPER_ITEMMENU = "Stockkeeper menu for hovered item"
-_G.StockkeeperMarkHovered = function()
+_G.BINDING_HEADER_TRADEKEEPER = "Tradekeeper"
+_G.BINDING_NAME_TRADEKEEPER_MARKSALE = "Mark hovered item safe to sell"
+_G.BINDING_NAME_TRADEKEEPER_ITEMMENU = "Tradekeeper menu for hovered item"
+_G.TradekeeperMarkHovered = function()
   Safely("safe to sell", function()
     local id = HoveredItem()
     if id then ToggleForSale(id) else Print("Hover an item first.") end
   end)
 end
-_G.StockkeeperMenuHovered = function()
+_G.TradekeeperMenuHovered = function()
   Safely("item menu", function()
     local id = HoveredItem()
     if id then ItemMenu(id) else Print("Hover an item first.") end
@@ -465,7 +465,7 @@ sellMode = false
 local banner
 local function Banner()
   if banner then return banner end
-  local b = CreateFrame("Button", "StockkeeperSellMode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  local b = CreateFrame("Button", "TradekeeperSellMode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   b:SetSize(360, 34)
   b:SetPoint("TOP", 0, -120)
   b:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -526,8 +526,8 @@ if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and
   end)
 end
 
-_G.BINDING_NAME_STOCKKEEPER_SELLMODE = "Start or stop marking items safe to sell"
-_G.StockkeeperToggleSellMode = function() Safely("sell mode", function() SetSellMode(not sellMode) end) end
+_G.BINDING_NAME_TRADEKEEPER_SELLMODE = "Start or stop marking items safe to sell"
+_G.TradekeeperToggleSellMode = function() Safely("sell mode", function() SetSellMode(not sellMode) end) end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Ledger.lua"] = "2.9.9"
+ns.stamps["UI/Ledger.lua"] = "3.0.0"

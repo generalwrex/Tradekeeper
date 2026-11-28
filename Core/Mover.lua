@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: Core/Mover.lua
+-- Tradekeeper: Core/Mover.lua
 -- Moves mats one at a time: swap, bank all, restore.
 
 local ADDON, ns = ...
@@ -221,7 +221,7 @@ function Swap(manual, all, restore, opts)
   local any
   for line in pairs(MyProfessions()) do if PROFESSIONS[line] and ProfOn(line) then any = true end end
   if not any and not restore and not next(cdb.stock or {}) then
-    if manual then Print("You don't have a crafting profession Stockkeeper sorts on this character.") end
+    if manual then Print("You don't have a crafting profession Tradekeeper sorts on this character.") end
     return
   end
   if run then return end
@@ -271,4 +271,4 @@ end
 ns.Swap = Swap
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Mover.lua"] = "2.9.9"
+ns.stamps["Core/Mover.lua"] = "3.0.0"

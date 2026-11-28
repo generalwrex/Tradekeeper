@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-28.
+-- Tradekeeper by generalwrex. Created 2026-11-28.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: UI/Guild.lua
+-- Tradekeeper: UI/Guild.lua
 -- Guild bank, on the tab you have open: put outgrown and too-high mats in it
 -- (from the menu beside it), and top stock targets up from it (Restock now).
 -- Only when you press a button, since anything you put in belongs to the guild.
@@ -221,9 +221,9 @@ local function CloneGuildTab(host)
   local src = _G.GuildBankTab1
   local sbtn = src and (rawget(src, "Button") or _G[(src:GetName() or "") .. "Button"])
   if not (src and sbtn) then return end
-  local holder = CreateFrame("Frame", "StockkeeperGuildTab", host)
+  local holder = CreateFrame("Frame", "TradekeeperGuildTab", host)
   holder:SetSize(src:GetSize())
-  local b = CreateFrame("CheckButton", "StockkeeperGuildTabButton", holder)
+  local b = CreateFrame("CheckButton", "TradekeeperGuildTabButton", holder)
   b:SetSize(sbtn:GetSize())
   local map = { [src] = holder, [sbtn] = b }
   for k = 1, (sbtn:GetNumPoints() or 0) do
@@ -283,12 +283,12 @@ function UpdateGuildButton()
       gholder, gbutton = holder, b
     else
       -- fallback: our own small framed tab
-      gbutton = MakeTab(host, "StockkeeperGuildTab")
+      gbutton = MakeTab(host, "TradekeeperGuildTab")
       gbutton:SetSize(44, 44)
       gholder = gbutton
     end
     gbutton:SetScript("OnClick", function(self)
-      Safely("Stockkeeper tab", function()
+      Safely("Tradekeeper tab", function()
         if MenuShownOn(host) then
           popout:Hide()
           self:SetChecked(false)
@@ -305,7 +305,7 @@ function UpdateGuildButton()
     end)
     gbutton:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:AddLine("Stockkeeper")
+      GameTooltip:AddLine("Tradekeeper")
       GameTooltip:AddLine("Click: show or hide the menu for this guild bank tab", 1, 1, 1, true)
       GameTooltip:Show()
     end)
@@ -328,4 +328,4 @@ ev:SetScript("OnEvent", function()
 end)
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Guild.lua"] = "2.9.9"
+ns.stamps["UI/Guild.lua"] = "3.0.0"

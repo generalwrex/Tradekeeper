@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: UI/Menu.lua
+-- Tradekeeper: UI/Menu.lua
 -- The menu beside the bank and the tab that opens it.
 
 local ADDON, ns = ...
@@ -10,7 +10,7 @@ setfenv(1, ns.env)
 ------------------------------------------------------------------------
 -- Bank window button
 ------------------------------------------------------------------------
--- A "Stockkeeper" tab on the bank window opens a quick-access panel.
+-- A "Tradekeeper" tab on the bank window opens a quick-access panel.
 -- defined with the settings window below
 
 -- Menu sections: { key, label, tooltip }
@@ -301,9 +301,9 @@ ns.RefreshPopout = RefreshPopout
 
 -- The game's portrait window (like the character window); plain dialog if missing
 function MakeWindow(parent)
-  local ok, frame = pcall(CreateFrame, "Frame", "StockkeeperPopout", parent, "PortraitFrameTemplate")
+  local ok, frame = pcall(CreateFrame, "Frame", "TradekeeperPopout", parent, "PortraitFrameTemplate")
   if ok and frame then
-    if type(frame.SetTitle) == "function" then frame:SetTitle("Stockkeeper") end
+    if type(frame.SetTitle) == "function" then frame:SetTitle("Tradekeeper") end
     if type(frame.SetPortraitToAsset) == "function" then
       frame:SetPortraitToAsset(ICON)
     elseif type(frame.SetPortraitTextureRaw) == "function" then
@@ -311,7 +311,7 @@ function MakeWindow(parent)
     end
     return frame
   end
-  frame = CreateFrame("Frame", "StockkeeperPopout", parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  frame = CreateFrame("Frame", "TradekeeperPopout", parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   if frame.SetBackdrop then
     frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
       edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 24,
@@ -320,7 +320,7 @@ function MakeWindow(parent)
   end
   local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOP", 0, -10)
-  title:SetText("Stockkeeper")
+  title:SetText("Tradekeeper")
   frame.skTitle = title
   local portrait = frame:CreateTexture(nil, "ARTWORK")
   portrait:SetSize(36, 36)
@@ -444,7 +444,7 @@ function BuildPopout(parent)
   end, true)
   gear:SetPoint("TOPRIGHT", -14, -30)
   local aboutBtn = IconButton(p, 20, "Interface\\Icons\\INV_Misc_QuestionMark", function() ToggleAbout() end, function(t)
-    t:AddLine("About Stockkeeper")
+    t:AddLine("About Tradekeeper")
   end, true)
   aboutBtn:SetPoint("RIGHT", gear, "LEFT", -4, 0)
   local ledgerBtn = IconButton(p, 20, "Interface\\Icons\\INV_Misc_Book_09", function() ToggleLedger() end, function(t)
@@ -502,7 +502,7 @@ function BuildPopout(parent)
           .. ((ProfOn(line) and not (d and d.scanned)) and "  |cffff8040(open it once so I can read its recipes)|r" or ""), 1, 1, 1)
         t:AddLine((SelectedProf() == line and ("Click to open " .. name) or "Click to show its settings, click again to open it")
           .. "  -  Right-click to turn sorting " .. (ProfOn(line) and "off" or "on"), 0.6, 0.6, 0.6, true)
-        t:AddLine("Its own settings: the Stockkeeper button in the " .. name .. " window", 0.6, 0.6, 0.6, true)
+        t:AddLine("Its own settings: the Tradekeeper button in the " .. name .. " window", 0.6, 0.6, 0.6, true)
       else
         t:AddLine("You don't have " .. name .. " on this character", 0.6, 0.6, 0.6)
       end
@@ -686,7 +686,7 @@ function BuildPopout(parent)
   p.normalFrames[#p.normalFrames + 1] = p.overflowRow
   y = y - 26 - ROW_H - ROW_H - 6
 
-  -- Note at the bottom (yellow, like Scrollkeeper's)
+  -- Note at the bottom (yellow)
   local note = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   note:SetPoint("TOPLEFT", x0, y)
   note:SetWidth(INNER)
@@ -800,7 +800,7 @@ function StyleTabLikeBank(tab)
 end
 
 function MakeTab(parent, name)
-  local tab = CreateFrame("CheckButton", name or "StockkeeperButton", parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  local tab = CreateFrame("CheckButton", name or "TradekeeperButton", parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   tab:SetSize(56, 56)
   tab:SetFrameStrata("HIGH")
   tab:SetFrameLevel((parent:GetFrameLevel() or 1) + 20)
@@ -911,7 +911,7 @@ function UpdateButton()
     button = MakeTab(parent)
     EnsurePopout()
     button:SetScript("OnClick", function()
-      Safely("Stockkeeper tab", function()
+      Safely("Tradekeeper tab", function()
         if IsShiftKeyDown() then
           button:SetChecked(popout:IsShown())
           return Swap(true, true)
@@ -923,7 +923,7 @@ function UpdateButton()
     end)
     button:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:AddLine("Stockkeeper")
+      GameTooltip:AddLine("Tradekeeper")
       GameTooltip:AddLine("Click: show or hide the menu", 1, 1, 1)
       GameTooltip:AddLine("Shift-click: bank all mats this once", 1, 0.82, 0)
       GameTooltip:Show()
@@ -943,4 +943,4 @@ end
 ns.UpdateButton = UpdateButton
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Menu.lua"] = "2.9.9"
+ns.stamps["UI/Menu.lua"] = "3.0.0"

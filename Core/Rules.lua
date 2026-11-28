@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: Core/Rules.lua
+-- Tradekeeper: Core/Rules.lua
 -- Decides where each mat goes: bags, bank or left alone.
 
 local ADDON, ns = ...
@@ -91,4 +91,4 @@ function Decide(id, skill)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Rules.lua"] = "2.9.9"
+ns.stamps["Core/Rules.lua"] = "3.0.0"

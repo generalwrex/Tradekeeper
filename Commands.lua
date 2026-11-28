@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: Commands.lua
+-- Tradekeeper: Commands.lua
 -- Chat commands (/stk).
 
 local ADDON, ns = ...
@@ -39,7 +39,7 @@ end
 
 -- The everyday ones. Everything else is in the menu; /stk help all lists the rest.
 HELP = {
-  "|cffffd100/stk|r  swap mats (at the bank), or open settings",
+  "|cffffd100/stk|r (or |cffffd100/tk|r)  swap mats (at the bank), or open settings",
   "|cffffd100/stk all|r  bank every mat  -  |cffffd100/stk restore|r  take them back out",
   "|cffffd100/stk why|r <item>  where an item goes and why",
   "|cffffd100/stk ledger|r  stock targets and your mats across characters",
@@ -56,9 +56,10 @@ HELP_ALL = {
   "<item> = a shift-clicked link or an item ID",
 }
 
-_G.SLASH_STOCKKEEPER1 = "/stk"
-_G.SLASH_STOCKKEEPER2 = "/stockkeeper"
-SlashCmdList.STOCKKEEPER = function(msg)
+_G.SLASH_TRADEKEEPER1 = "/tk"
+_G.SLASH_TRADEKEEPER2 = "/stk"
+_G.SLASH_TRADEKEEPER3 = "/tradekeeper"
+SlashCmdList.TRADEKEEPER = function(msg)
   msg = msg or ""
   local cmd, rest = msg:match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
@@ -73,7 +74,7 @@ SlashCmdList.STOCKKEEPER = function(msg)
     SetSellMode(not sellMode)
   elseif cmd == "sell" then
     local id = ParseID(rest) or HoveredItem()
-    if not id then return Print("Usage: /stk sell <item>, or hover an item and use the key you set (Key Bindings > AddOns > Stockkeeper).") end
+    if not id then return Print("Usage: /stk sell <item>, or hover an item and use the key you set (Key Bindings > AddOns > Tradekeeper).") end
     ToggleForSale(id)
   elseif cmd == "keep" then
     local id = ParseID(rest)
@@ -93,7 +94,7 @@ SlashCmdList.STOCKKEEPER = function(msg)
     end
   elseif cmd == "about" then
     ToggleAbout()
-    print(IconTag(14) .. " Stockkeeper " .. VERSION .. " by " .. AUTHOR)
+    print(IconTag(14) .. " Tradekeeper " .. VERSION .. " by " .. AUTHOR)
     -- Which version of each file actually loaded (spots stale copies)
     local names = {}
     for path in pairs(ns.stamps or {}) do names[#names + 1] = path end
@@ -117,7 +118,7 @@ SlashCmdList.STOCKKEEPER = function(msg)
     local function pos(f) if not f or not f.GetLeft then return "missing" end
       return string.format("L%s B%s T%s shown=%s", tostring(f:GetLeft() and math.floor(f:GetLeft())),
         tostring(f:GetBottom() and math.floor(f:GetBottom())), tostring(f:GetTop() and math.floor(f:GetTop())), tostring((f:IsVisible()))) end
-    Print("BankFrame " .. pos(BankFrame) .. " | money " .. pos(BankFrameMoneyFrame) .. " | button " .. pos(StockkeeperButton)
+    Print("BankFrame " .. pos(BankFrame) .. " | money " .. pos(BankFrameMoneyFrame) .. " | button " .. pos(TradekeeperButton)
       .. " | screen h " .. math.floor(UIParent:GetHeight()))
   elseif cmd == "all" then
     Swap(true, true)
@@ -217,9 +218,9 @@ SlashCmdList.STOCKKEEPER = function(msg)
 end
 
 do
-  local rawSlash = SlashCmdList.STOCKKEEPER
-  SlashCmdList.STOCKKEEPER = function(msg) Safely("/stk " .. tostring(msg or ""), rawSlash, msg) end
+  local rawSlash = SlashCmdList.TRADEKEEPER
+  SlashCmdList.TRADEKEEPER = function(msg) Safely("/stk " .. tostring(msg or ""), rawSlash, msg) end
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Commands.lua"] = "2.9.9"
+ns.stamps["Commands.lua"] = "3.0.0"

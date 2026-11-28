@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: UI/GetMats.lua
+-- Tradekeeper: UI/GetMats.lua
 -- Get Mats: pulls a recipe's reagents from the bank or guild bank.
 
 local ADDON, ns = ...
@@ -151,7 +151,7 @@ function FetchStep()
     end
   end
   for id, left in pairs(fetch.needs) do if left < 0 then fetch.needs[id] = -left end end
-  StopFetch(full and "Your bags are full (check bag space in the Stockkeeper menu)." or nil)
+  StopFetch(full and "Your bags are full (check bag space in the Tradekeeper menu)." or nil)
 end
 
 function GetMats(times)
@@ -188,7 +188,7 @@ function UpdateMatsButton()
   local form = ProfessionsFrame and ProfessionsFrame.CraftingPage and ProfessionsFrame.CraftingPage.SchematicForm
   if not form then return end
   if not matsButton then
-    local b = CreateFrame("Button", "StockkeeperGetMats", form, "UIPanelButtonTemplate")
+    local b = CreateFrame("Button", "TradekeeperGetMats", form, "UIPanelButtonTemplate")
     b:SetSize(90, 22)
     b:SetText("Get Mats")
     b:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", 12, 10)
@@ -261,4 +261,4 @@ function OnGuildBank(open)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/GetMats.lua"] = "2.9.9"
+ns.stamps["UI/GetMats.lua"] = "3.0.0"

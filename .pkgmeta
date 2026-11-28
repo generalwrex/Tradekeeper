@@ -1,4 +1,4 @@
-package-as: Stockkeeper
+package-as: Tradekeeper
 
 manual-changelog:
   filename: CHANGELOG.md

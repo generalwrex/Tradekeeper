@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: UI/About.lua
+-- Tradekeeper: UI/About.lua
 -- The About window: who made it, where to find them, who helped.
 
 local ADDON, ns = ...
@@ -10,9 +10,9 @@ setfenv(1, ns.env)
 local aboutWindow
 
 local function BuildAbout()
-  local ok, w = pcall(CreateFrame, "Frame", "StockkeeperAbout", UIParent, "PortraitFrameTemplate")
+  local ok, w = pcall(CreateFrame, "Frame", "TradekeeperAbout", UIParent, "PortraitFrameTemplate")
   if not (ok and w) then
-    w = CreateFrame("Frame", "StockkeeperAbout", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    w = CreateFrame("Frame", "TradekeeperAbout", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     if w.SetBackdrop then
       w:SetBackdrop({ edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", edgeSize = 24,
         insets = { left = 6, right = 6, top = 6, bottom = 6 } })
@@ -20,7 +20,7 @@ local function BuildAbout()
     local close = CreateFrame("Button", nil, w, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -4, -4)
   end
-  if w.SetTitle then w:SetTitle("About Stockkeeper") end
+  if w.SetTitle then w:SetTitle("About Tradekeeper") end
   if w.SetPortraitToAsset then w:SetPortraitToAsset(ICON)
   elseif w.SetPortraitTextureRaw then w:SetPortraitTextureRaw(ICON) end
   w:SetSize(340, 200)
@@ -53,7 +53,7 @@ local function BuildAbout()
       self:SetHeight(math.max(160, (self.text:GetStringHeight() or 80) + 100))
     end)
   end)
-  tinsert(UISpecialFrames, "StockkeeperAbout")
+  tinsert(UISpecialFrames, "TradekeeperAbout")
   aboutWindow = w
 end
 
@@ -64,4 +64,4 @@ end
 ns.ToggleAbout = ToggleAbout
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/About.lua"] = "2.9.9"
+ns.stamps["UI/About.lua"] = "3.0.0"

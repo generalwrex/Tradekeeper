@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: UI/Bug.lua
+-- Tradekeeper: UI/Bug.lua
 -- /stk bug: a copyable report for CurseForge comments.
 
 local ADDON, ns = ...
@@ -16,7 +16,7 @@ function BugReportText()
   local build, buildNumber, _, interface = GetBuildInfo()
   Add("What I was doing: ")
   Add("")
-  Add(("Stockkeeper %s · game %s (%s, interface %s) · %s"):format(VERSION, build or "?", buildNumber or "?",
+  Add(("Tradekeeper %s · game %s (%s, interface %s) · %s"):format(VERSION, build or "?", buildNumber or "?",
     tostring(interface or "?"), GetLocale and GetLocale() or "?"))
   local stored = 0
   for _ in pairs(cdb and cdb.stashed or {}) do stored = stored + 1 end
@@ -63,7 +63,7 @@ end
 
 function ShowBugReport()
   if not bugWindow then
-    local w = CreateFrame("Frame", "StockkeeperBugWindow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    local w = CreateFrame("Frame", "TradekeeperBugWindow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     w:SetSize(520, 340)
     w:SetPoint("CENTER")
     w:SetFrameStrata("DIALOG")
@@ -79,7 +79,7 @@ function ShowBugReport()
     end
     local title = w:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     title:SetPoint("TOP", 0, -14)
-    title:SetText("Stockkeeper Bug Report")
+    title:SetText("Tradekeeper Bug Report")
     local hint = w:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     hint:SetPoint("TOP", title, "BOTTOM", 0, -4)
     hint:SetText("Write what you were doing on the first line, then Ctrl+A, Ctrl+C.")
@@ -96,7 +96,7 @@ function ShowBugReport()
     box:SetScript("OnEscapePressed", function() w:Hide() end)
     scroll:SetScrollChild(box)
     w.box = box
-    tinsert(UISpecialFrames, "StockkeeperBugWindow")
+    tinsert(UISpecialFrames, "TradekeeperBugWindow")
     bugWindow = w
     themed.roots[w] = true
     Safely("theme controls", SkinControls, w, Palette().square)
@@ -108,4 +108,4 @@ function ShowBugReport()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Bug.lua"] = "2.9.9"
+ns.stamps["UI/Bug.lua"] = "3.0.0"

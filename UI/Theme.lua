@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: UI/Theme.lua
+-- Tradekeeper: UI/Theme.lua
 -- Classic and Modern looks: colors, square buttons, window art.
 
 local ADDON, ns = ...
@@ -220,4 +220,4 @@ end
 ns.ApplyTheme = ApplyTheme
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Theme.lua"] = "2.9.9"
+ns.stamps["UI/Theme.lua"] = "3.0.0"

@@ -1,8 +1,8 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: UI/ProfPanel.lua
+-- Tradekeeper: UI/ProfPanel.lua
 -- A side tab on the profession window, like the one on the bank, that opens
--- the same Stockkeeper menu to its right (so settings work away from the bank).
+-- the same Tradekeeper menu to its right (so settings work away from the bank).
 
 local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
@@ -55,9 +55,9 @@ function UpdateProfButton()
   local host = ProfessionsFrame
   if not host then return end
   if not profTab then
-    profTab = MakeTab(host, "StockkeeperProfTab")
+    profTab = MakeTab(host, "TradekeeperProfTab")
     profTab:SetScript("OnClick", function(self)
-      Safely("Stockkeeper tab", function()
+      Safely("Tradekeeper tab", function()
         if MenuShownOn(host) then
           popout:Hide()
           self:SetChecked(false)
@@ -68,7 +68,7 @@ function UpdateProfButton()
     end)
     profTab:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:AddLine("Stockkeeper")
+      GameTooltip:AddLine("Tradekeeper")
       GameTooltip:AddLine("Click: show or hide the menu for this profession", 1, 1, 1, true)
       GameTooltip:Show()
     end)
@@ -82,4 +82,4 @@ end
 ns.UpdateProfButton = UpdateProfButton
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/ProfPanel.lua"] = "2.9.9"
+ns.stamps["UI/ProfPanel.lua"] = "3.0.0"

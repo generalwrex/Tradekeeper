@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: Core/Bags.lua
+-- Tradekeeper: Core/Bags.lua
 -- Bags and bank: containers, free space, moving items.
 
 local ADDON, ns = ...
@@ -194,4 +194,4 @@ function FreeIn(list)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Bags.lua"] = "2.9.9"
+ns.stamps["Core/Bags.lua"] = "3.0.0"

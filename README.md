@@ -2,8 +2,6 @@
 
 Crafting mats sorted for you in WoW Forever. Open the bank and whatever your recipes still use comes to your bags, while outgrown and too-high mats go to the bank. Works for every crafting profession, with settings per profession.
 
-The addon folder and in-game name are still Stockkeeper until the rename lands.
-
 Part of the Keeper family, alongside [Scrollkeeper](https://github.com/generalwrex/Scrollkeeper).
 
 ## Features

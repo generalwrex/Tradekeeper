@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: Core/Events.lua
+-- Tradekeeper: Core/Events.lua
 -- Game events: loading, bank, guild bank, profession windows.
 
 local ADDON, ns = ...
@@ -59,8 +59,8 @@ end
 f:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 ~= ADDON then return end
-    _G.StockkeeperDB = _G.StockkeeperDB or {}
-    db = StockkeeperDB
+    _G.TradekeeperDB = _G.TradekeeperDB or {}
+    db = TradekeeperDB
     for k, v in pairs(DEFAULTS) do
       if db[k] == nil then db[k] = type(v) == "table" and {} or v end
     end
@@ -75,8 +75,8 @@ f:SetScript("OnEvent", function(_, event, arg1)
     for id, o in pairs(db.overrides) do
       if o == "ignore" then db.blacklist[id] = true; db.overrides[id] = nil end
     end
-    _G.StockkeeperCharDB = _G.StockkeeperCharDB or {}
-    cdb = StockkeeperCharDB
+    _G.TradekeeperCharDB = _G.TradekeeperCharDB or {}
+    cdb = TradekeeperCharDB
     cdb.stashed = cdb.stashed or {}
     cdb.prof = cdb.prof or {}
     cdb.stock = cdb.stock or {}   -- stock targets: [itemID] = amount to keep in bags
@@ -119,4 +119,4 @@ do
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Events.lua"] = "2.9.9"
+ns.stamps["Core/Events.lua"] = "3.0.0"

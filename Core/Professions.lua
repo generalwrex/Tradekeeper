@@ -1,7 +1,7 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: Core/Professions.lua
--- Every profession Stockkeeper knows: skill lines, names, icons, formula types, tools.
+-- Tradekeeper: Core/Professions.lua
+-- Every profession Tradekeeper knows: skill lines, names, icons, formula types, tools.
 
 local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
@@ -117,7 +117,7 @@ function ProfName(line)
   return (p and p.name) or (PROFESSIONS[line] and PROFESSIONS[line].name) or ("Profession " .. tostring(line))
 end
 
--- Is Stockkeeper sorting this profession's mats? (you have it and didn't turn it off)
+-- Is Tradekeeper sorting this profession's mats? (you have it and didn't turn it off)
 function ProfOn(line)
   return db.profOn[line] ~= false
 end
@@ -191,4 +191,4 @@ function ProfData(line)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Professions.lua"] = "2.9.9"
+ns.stamps["Core/Professions.lua"] = "3.0.0"

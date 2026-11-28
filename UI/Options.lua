@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: UI/Options.lua
+-- Tradekeeper: UI/Options.lua
 -- The settings window: theme, blacklist and more.
 
 local ADDON, ns = ...
@@ -12,9 +12,9 @@ setfenv(1, ns.env)
 ------------------------------------------------------------------------
 function BuildOptions()
   -- Its own window (opened from the cog in the menu), not the game's AddOns page
-  local ok, window = pcall(CreateFrame, "Frame", "StockkeeperSettings", UIParent, "PortraitFrameTemplate")
+  local ok, window = pcall(CreateFrame, "Frame", "TradekeeperSettings", UIParent, "PortraitFrameTemplate")
   if not (ok and window) then
-    window = CreateFrame("Frame", "StockkeeperSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    window = CreateFrame("Frame", "TradekeeperSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     if window.SetBackdrop then
       window:SetBackdrop({ edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", edgeSize = 24,
         insets = { left = 6, right = 6, top = 6, bottom = 6 } })
@@ -22,7 +22,7 @@ function BuildOptions()
     local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -4, -4)
   end
-  if window.SetTitle then window:SetTitle("Stockkeeper Settings") end
+  if window.SetTitle then window:SetTitle("Tradekeeper Settings") end
   if window.SetPortraitToAsset then window:SetPortraitToAsset(ICON)
   elseif window.SetPortraitTextureRaw then window:SetPortraitTextureRaw(ICON) end
   window:SetSize(440, 680)
@@ -42,32 +42,32 @@ function BuildOptions()
   themed.windows[window] = true
   themed.roots[window] = true
   window:HookScript("OnShow", function() Safely("theme", ApplyTheme) end)
-  tinsert(UISpecialFrames, "StockkeeperSettings")
+  tinsert(UISpecialFrames, "TradekeeperSettings")
   settingsWindow = window
 
   local panel = CreateFrame("Frame", nil, window)
   panel:SetPoint("TOPLEFT", 8, -50)
   panel:SetPoint("BOTTOMRIGHT", -8, 8)
-  panel.name = "Stockkeeper"
+  panel.name = "Tradekeeper"
 
   local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
   title:SetPoint("TOPLEFT", 16, -16)
-  title:SetText(IconTag(20) .. " Stockkeeper")
+  title:SetText(IconTag(20) .. " Tradekeeper")
 
   local sub = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
   sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
   sub:SetWidth(390)
   sub:SetJustifyH("LEFT")
-  sub:SetText("Bank options are in the Stockkeeper menu (the tab on the bank window).")
+  sub:SetText("Bank options are in the Tradekeeper menu (the tab on the bank window).")
 
-  -- Everything else lives in the Stockkeeper menu on the bank window.
+  -- Everything else lives in the Tradekeeper menu on the bank window.
   local opts = {
-    { "button", "Show the Stockkeeper tab on the bank window" },
-    { "profTab", "Show the Stockkeeper tab on profession windows" },
-    { "guildButton", "Show the Stockkeeper tab on the guild bank" },
+    { "button", "Show the Tradekeeper tab on the bank window" },
+    { "profTab", "Show the Tradekeeper tab on profession windows" },
+    { "guildButton", "Show the Tradekeeper tab on the guild bank" },
     { "sellTooltip", "Show your \"safe to sell\" marks in tooltips" },
     { "sellButton", "Coin button in the menu (click items to mark safe to sell)" },
-    { "bagClickMenu", "Ctrl + Alt + right-click a bag item for Stockkeeper's menu" },
+    { "bagClickMenu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu" },
     { "showErrors", "Also mention errors in chat (always saved for /stk bug)" },
     { "ledgerTooltip", "Show your characters' counts in item tooltips" },
     { "matchBankBg", "Menu uses the bank's background (off = plain dark)" },
@@ -201,4 +201,4 @@ function OpenOptions()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Options.lua"] = "2.9.9"
+ns.stamps["UI/Options.lua"] = "3.0.0"

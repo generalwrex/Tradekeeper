@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: Professions/Enchanting.lua
+-- Tradekeeper: Professions/Enchanting.lua
 -- Enchanting: mat list, runed rods, max-level mats, skill.
 
 local ADDON, ns = ...
@@ -114,4 +114,4 @@ function FindBestRod(includeBank)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Enchanting.lua"] = "2.9.9"
+ns.stamps["Professions/Enchanting.lua"] = "3.0.0"

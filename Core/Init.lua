@@ -1,6 +1,6 @@
--- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Stockkeeper: Core/Init.lua
+-- Tradekeeper: Core/Init.lua
 -- Settings, saved data, chat output and safe calls.
 
 local ADDON, ns = ...
@@ -36,7 +36,7 @@ CREDITS = {
 
 function AboutText()
   local lines = {
-    IconTag(16) .. " |cffffd100Stockkeeper|r " .. VERSION .. " by |cffffffff" .. AUTHOR .. "|r",
+    IconTag(16) .. " |cffffd100Tradekeeper|r " .. VERSION .. " by |cffffffff" .. AUTHOR .. "|r",
     "In game: |cff69ccf0" .. AUTHOR_CHARACTER .. "|r (PvE). Say hi!",
     "Part of the Keeper family, with Scrollkeeper.",
   }
@@ -77,13 +77,13 @@ DEFAULTS = {
   useGuildBank = true,    -- Get Mats may take from the guild bank too
   button = true,          -- show the tab on the bank window
   profTab = true,         -- show the tab on profession windows
-  guildButton = true,     -- Stockkeeper button on the guild bank
+  guildButton = true,     -- Tradekeeper button on the guild bank
   guildStock = true,      -- guild bank button tops stock targets up from the open tab
   guildOutgrown = true,   -- guild bank button deposits outgrown mats (per profession)
   guildAbove = true,      -- guild bank button deposits too-high mats (per profession)
   sellTooltip = true,     -- show your "safe to sell" marks in tooltips
   sellButton = true,      -- coin button in the menu: click items in your bags to mark them
-  bagClickMenu = true,    -- Ctrl + Alt + right-click a bag item: Stockkeeper's item menu
+  bagClickMenu = true,    -- Ctrl + Alt + right-click a bag item: Tradekeeper's item menu
   quiet = false,          -- hide the summary message
   showErrors = false,     -- also mention errors in chat (always saved for /stk bug)
   overrides = {},         -- [itemID] = "bags" | "bank"
@@ -92,10 +92,10 @@ DEFAULTS = {
   ranges = {},            -- [itemID] = { min, max } (your edits)
 }
 
-ICON = "Interface\\AddOns\\Stockkeeper\\Media\\Icon3"
+ICON = "Interface\\AddOns\\Tradekeeper\\Media\\Icon3"
 function IconTag(size) return "|T" .. ICON .. ":" .. (size or 14) .. "|t" end
 ns.IconTag = IconTag
-PREFIX = IconTag(14) .. " |cff9d7cffStockkeeper:|r "
+PREFIX = IconTag(14) .. " |cff9d7cffTradekeeper:|r "
 function Print(msg) print(PREFIX .. msg) end
 
 VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version"))
@@ -120,13 +120,13 @@ shownErrors = {}
 -- Save an error for /stk bug (and say so in chat only if that's turned on)
 function RecordError(label, err)
   err = tostring(err)
-  if StockkeeperDB then
-    StockkeeperDB.errors = StockkeeperDB.errors or {}
-    local list = StockkeeperDB.errors
+  if TradekeeperDB then
+    TradekeeperDB.errors = TradekeeperDB.errors or {}
+    local list = TradekeeperDB.errors
     list[#list + 1] = { at = time(), where = tostring(label), error = err }
     while #list > 30 do table.remove(list, 1) end
   end
-  if StockkeeperDB and StockkeeperDB.showErrors and not shownErrors[err] then
+  if TradekeeperDB and TradekeeperDB.showErrors and not shownErrors[err] then
     shownErrors[err] = true
     Print("|cffff5555error in " .. tostring(label) .. ":|r " .. err .. " |cff999999(/stk bug to report)|r")
   end
@@ -153,4 +153,4 @@ end
 ns.Safely = Safely
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Init.lua"] = "2.9.9"
+ns.stamps["Core/Init.lua"] = "3.0.0"
