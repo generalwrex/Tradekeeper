@@ -349,7 +349,8 @@ function BuildPopout(parent)
   p.skillBar = bar
 
   -- Profession tabs: left-click opens it, right-click turns its sorting on/off
-  local tabSize = 34
+  -- 34 px tabs, smaller when they wouldn't fit in one row (4 px apart at least)
+  local tabSize = math.min(34, math.floor((INNER - (#PROF_ORDER - 1) * 4) / #PROF_ORDER))
   local gap = (INNER - #PROF_ORDER * tabSize) / (#PROF_ORDER - 1)
   p.profTabs = {}
   for i, line in ipairs(PROF_ORDER) do
@@ -654,4 +655,4 @@ end
 ns.UpdateButton = UpdateButton
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Menu.lua"] = "3.0.4"
+ns.stamps["UI/Menu.lua"] = "3.0.5"

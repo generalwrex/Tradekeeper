@@ -28,7 +28,7 @@ PROF_SPECIAL = {
   },
 }
 
--- def: name, icon, order (crafting tab position; none = no tab), formula (Recipe
+-- def: name, icon, order (tab position; none = no tab), formula (Recipe
 -- item subclass), word (what its recipe items are called), what (tab tooltip),
 -- tools, camp and vendor (item ID lists), special (its own settings), gathering
 function AddProfession(line, def)
@@ -159,4 +159,4 @@ function ProfData(line)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Professions.lua"] = "3.0.4"
+ns.stamps["Core/Professions.lua"] = "3.0.5"

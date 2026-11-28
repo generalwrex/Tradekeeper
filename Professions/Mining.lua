@@ -1,7 +1,7 @@
 -- Tradekeeper by generalwrex. Created 2026-11-28.
 -- Read the LICENSE file before using any of this code.
 -- Tradekeeper: Professions/Mining.lua
--- Mining (gathering): skill line and tools.
+-- Mining (gathering): skill line, tab, tools and camp objects.
 
 local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
@@ -11,7 +11,9 @@ setfenv(1, ns.env)
 AddProfession(186, {
   name = "Mining",
   icon = "Interface\\Icons\\Trade_Mining",
-  gathering = true,  -- no tab in the menu
+  gathering = true,
+  order = 9,      -- tab position in the menu (after the crafting ones)
+  what = "Ore, bars and stone: what your smelting uses comes out, outgrown ore goes in.",
   tools = {
     2901, -- Mining Pick
   },
@@ -23,4 +25,4 @@ AddProfession(186, {
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Mining.lua"] = "3.0.4"
+ns.stamps["Professions/Mining.lua"] = "3.0.5"

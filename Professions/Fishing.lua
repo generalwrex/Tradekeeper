@@ -1,7 +1,7 @@
 -- Tradekeeper by generalwrex. Created 2026-11-28.
 -- Read the LICENSE file before using any of this code.
 -- Tradekeeper: Professions/Fishing.lua
--- Fishing (gathering): skill line and tools.
+-- Fishing (gathering): skill line, tab, tools and camp objects.
 
 local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
@@ -11,7 +11,9 @@ setfenv(1, ns.env)
 AddProfession(356, {
   name = "Fishing",
   icon = "Interface\\Icons\\Trade_Fishing",
-  gathering = true,  -- no tab in the menu
+  gathering = true,
+  order = 12,      -- tab position in the menu (after the crafting ones)
+  what = "Fish and lures: what your recipes use comes out, the rest goes in.",
   formula = 9,     -- Recipe item subclass for fishing recipes
   tools = {
     6256, -- Fishing Pole
@@ -30,4 +32,4 @@ AddProfession(356, {
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Fishing.lua"] = "3.0.4"
+ns.stamps["Professions/Fishing.lua"] = "3.0.5"
