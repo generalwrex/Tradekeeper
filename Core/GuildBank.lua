@@ -214,4 +214,4 @@ function OnGuildBank(open)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/GuildBank.lua"] = "3.0.2"
+ns.stamps["Core/GuildBank.lua"] = "3.0.3"

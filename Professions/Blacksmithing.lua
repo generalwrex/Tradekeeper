@@ -17,6 +17,11 @@ AddProfession(164, {
   tools = {
     5956, -- Blacksmith Hammer
   },
+  camp = {
+    279944, -- Sharpening Wheel (20)
+    279988, -- Anvil (140)
+    279955, -- Master Forge (300)
+  },
   vendor = {
     2880, -- Weak Flux
     3466, -- Strong Flux
@@ -24,4 +29,4 @@ AddProfession(164, {
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Blacksmithing.lua"] = "3.0.2"
+ns.stamps["Professions/Blacksmithing.lua"] = "3.0.3"

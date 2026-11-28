@@ -16,6 +16,12 @@ AddProfession(197, {
   word = "pattern",
   what = "Cloth, bolts, thread and dyes: what your patterns use comes out, outgrown cloth goes in.",
   tools = {},
+  camp = {
+    279972, -- Faction Banner, Horde (20)
+    279973, -- Faction Banner, Alliance (20)
+    279943, -- Spinning Wheel (140)
+    279959, -- Loom (300)
+  },
   vendor = {
     2320, -- Coarse Thread
     2321, -- Fine Thread
@@ -36,4 +42,4 @@ AddProfession(197, {
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Tailoring.lua"] = "3.0.2"
+ns.stamps["Professions/Tailoring.lua"] = "3.0.3"

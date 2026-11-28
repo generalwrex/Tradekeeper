@@ -22,7 +22,12 @@ AddProfession(356, {
     19022, -- Nat Pagle's Extreme Angler FC-5000
     19970, -- Arcanite Fishing Pole
   },
+  camp = {
+    279967, -- Fish Bowl (20)
+    279965, -- Fishing Rack (140)
+    279966, -- Fishing Hut (300)
+  },
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Fishing.lua"] = "3.0.2"
+ns.stamps["Professions/Fishing.lua"] = "3.0.3"

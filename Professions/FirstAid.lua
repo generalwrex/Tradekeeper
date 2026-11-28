@@ -15,8 +15,13 @@ AddProfession(129, {
   word = "manual",
   what = "Cloth, spices and curative mats: what your bandages and potions use comes out.",
   tools = {},
+  camp = {
+    279968, -- First Aid Kit (20)
+    279940, -- Toxin Study (140)
+    279951, -- Plague Doctor's Laboratory (300)
+  },
   vendor = {},
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/FirstAid.lua"] = "3.0.2"
+ns.stamps["Professions/FirstAid.lua"] = "3.0.3"

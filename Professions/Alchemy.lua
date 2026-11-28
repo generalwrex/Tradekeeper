@@ -17,6 +17,11 @@ AddProfession(171, {
   tools = {
     9149, -- Philosopher's Stone
   },
+  camp = {
+    279956, -- Mana Well (20)
+    279970, -- Fermenter (140)
+    279990, -- Alchemy Laboratory (300)
+  },
   vendor = {
     3371, -- Empty Vial
     3372, -- Leaded Vial
@@ -26,4 +31,4 @@ AddProfession(171, {
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Alchemy.lua"] = "3.0.2"
+ns.stamps["Professions/Alchemy.lua"] = "3.0.3"

@@ -14,7 +14,12 @@ AddProfession(393, {
   tools = {
     7005, -- Skinning Knife
   },
+  camp = {
+    279979, -- Camp Chair (20)
+    279969, -- Field Guide (140)
+    279938, -- Trapper's Workbench (300)
+  },
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Skinning.lua"] = "3.0.2"
+ns.stamps["Professions/Skinning.lua"] = "3.0.3"

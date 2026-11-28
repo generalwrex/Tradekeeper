@@ -1,6 +1,6 @@
 # Tradekeeper changelog
 
-## Unreleased: 3.0.2
+## Unreleased: 3.0.3
 
 First public version. It started as a little "bank my dust" addon for myself and grew from there.
 
@@ -12,5 +12,6 @@ First public version. It started as a little "bank my dust" addon for myself and
 - Guild bank: deposit outgrown and too-high mats into the open tab, restock from it
 - /tk for commands (/stk works too)
 - Camping: Blueprints count as recipe items, and Simple Wood, Star Wood and Thick Logs stay in your bags for your campfires
+- Camp objects (Mana Well, Camp Tent, Fish Bowl and the rest, every tier) and campfire kits are never moved
 - Mark items safe to sell (click-to-mark mode that works with bag addons)
 - Classic and Modern themes, blacklist, /stk bug

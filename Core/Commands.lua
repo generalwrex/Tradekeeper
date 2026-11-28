@@ -151,6 +151,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     local skill = GetProfSkill(ENCHANTING_LINE) or 0
     bestRod = FindBestRod(bankOpen)
     if db.blacklist[id] then return Print(ItemName(id) .. " is blacklisted, never moved.") end
+    if CAMP_ITEMS[id] then return Print(ItemName(id) .. " is a " .. ProfName(CAMP_ITEMS[id]) .. " camp object, never moved.") end
     if TOOLS[id] then return Print(ItemName(id) .. " is a profession tool, never moved.") end
     local dest, why = Decide(id, skill)
     local usable, old, any, made = MatUse(id)
@@ -223,4 +224,4 @@ do
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Commands.lua"] = "3.0.2"
+ns.stamps["Core/Commands.lua"] = "3.0.3"

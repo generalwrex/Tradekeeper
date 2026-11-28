@@ -18,6 +18,11 @@ AddProfession(333, {
     { "keepTopMats", "Keep max-level", "Illusion Dust, Eternal Essences, Brilliant Shards and Nexus Crystals always stay in your bags.", true },
     { "bankOldRods", "Bank old rods", "Bank a runed rod once you own the next one up. Your best rod always stays.", true },
   },
+  camp = {
+    279976, -- Enchanted Lute (20)
+    279985, -- Arcane Salvager (140)
+    279987, -- Arcane Forge (300)
+  },
 })
 
 ------------------------------------------------------------------------
@@ -107,4 +112,4 @@ function FindBestRod(includeBank)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Enchanting.lua"] = "3.0.2"
+ns.stamps["Professions/Enchanting.lua"] = "3.0.3"

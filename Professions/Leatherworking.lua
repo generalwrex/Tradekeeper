@@ -16,10 +16,15 @@ AddProfession(165, {
   word = "pattern",
   what = "Leather, hides, salt and thread: what your patterns use comes out, old leather goes in.",
   tools = {},
+  camp = {
+    279978, -- Camp Tent (20)
+    279941, -- Tanning Rack (125)
+    279945, -- Sewing Machine (300)
+  },
   vendor = {
     4289, -- Salt
   },
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Leatherworking.lua"] = "3.0.2"
+ns.stamps["Professions/Leatherworking.lua"] = "3.0.3"

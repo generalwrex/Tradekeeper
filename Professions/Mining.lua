@@ -15,7 +15,12 @@ AddProfession(186, {
   tools = {
     2901, -- Mining Pick
   },
+  camp = {
+    279960, -- Lodestone (20)
+    279948, -- Rock Garden (140)
+    279952, -- Molten Foundry (300)
+  },
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Mining.lua"] = "3.0.2"
+ns.stamps["Professions/Mining.lua"] = "3.0.3"

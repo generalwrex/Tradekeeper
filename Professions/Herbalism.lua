@@ -12,7 +12,12 @@ AddProfession(182, {
   icon = "Interface\\Icons\\Spell_Nature_NatureTouchGrow",
   gathering = true,  -- no tab in the menu
   tools = {},
+  camp = {
+    279962, -- Incense Candle (20)
+    279964, -- Greenhouse (140)
+    279947, -- Seed Hybridizer (300)
+  },
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Herbalism.lua"] = "3.0.2"
+ns.stamps["Professions/Herbalism.lua"] = "3.0.3"
