@@ -71,6 +71,7 @@ function BuildOptions()
     { "showErrors", "Also mention errors in chat (always saved for /stk bug)" },
     { "ledgerTooltip", "Show your characters' counts in item tooltips" },
     { "matchBankBg", "Menu uses the bank's background (off = plain dark)" },
+    { "bankTools", "Bank profession tools (Forever doesn't need them in your bags)" },
   }
   local prev = sub
   for _, o in ipairs(opts) do
@@ -201,4 +202,4 @@ function OpenOptions()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Options.lua"] = "3.0.3"
+ns.stamps["UI/Options.lua"] = "3.0.4"

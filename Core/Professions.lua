@@ -16,7 +16,8 @@ PROFESSIONS = {}     -- [skillLine] = { name, icon, formula, what, order, gather
 PROF_ORDER = {}      -- skill lines that get a tab in the menu, in tab order
 RECIPE_WORD = {}     -- [skillLine] = what it calls its recipe items
 FORMULA_LINE = {}    -- Recipe item subclass -> skill line
-TOOLS = {}           -- never moved (you need them in your bags)
+TOOLS = {}           -- profession tools: never moved, unless "Bank profession tools" is on
+                     -- (Forever doesn't need them in your bags)
 CAMP_ITEMS = {}      -- camping objects and campfire kits: never moved either
 VENDOR_REAGENTS = {} -- vendor-bought reagents: with "Keep vendor reagents" on, they stay in your bags
 
@@ -36,7 +37,7 @@ function AddProfession(line, def)
   if def.word then RECIPE_WORD[line] = def.word end
   if def.formula then FORMULA_LINE[def.formula] = line end
   for _, id in ipairs(def.tools or {}) do TOOLS[id] = true end
-  for _, id in ipairs(def.camp or {}) do TOOLS[id] = true; CAMP_ITEMS[id] = line end
+  for _, id in ipairs(def.camp or {}) do CAMP_ITEMS[id] = line end
   for _, id in ipairs(def.vendor or {}) do VENDOR_REAGENTS[id] = true end
   if def.special then PROF_SPECIAL[line] = def.special end
   if def.order then
@@ -158,4 +159,4 @@ function ProfData(line)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Professions.lua"] = "3.0.3"
+ns.stamps["Core/Professions.lua"] = "3.0.4"

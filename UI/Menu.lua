@@ -654,4 +654,4 @@ end
 ns.UpdateButton = UpdateButton
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Menu.lua"] = "3.0.3"
+ns.stamps["UI/Menu.lua"] = "3.0.4"

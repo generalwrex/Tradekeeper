@@ -152,7 +152,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     bestRod = FindBestRod(bankOpen)
     if db.blacklist[id] then return Print(ItemName(id) .. " is blacklisted, never moved.") end
     if CAMP_ITEMS[id] then return Print(ItemName(id) .. " is a " .. ProfName(CAMP_ITEMS[id]) .. " camp object, never moved.") end
-    if TOOLS[id] then return Print(ItemName(id) .. " is a profession tool, never moved.") end
+    if TOOLS[id] and not db.bankTools then return Print(ItemName(id) .. " is a profession tool, left alone (Settings: Bank profession tools).") end
     local dest, why = Decide(id, skill)
     local usable, old, any, made = MatUse(id)
     local users = {}
@@ -224,4 +224,4 @@ do
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Commands.lua"] = "3.0.3"
+ns.stamps["Core/Commands.lua"] = "3.0.4"

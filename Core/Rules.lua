@@ -23,6 +23,7 @@ function Decide(id, skill)
   local o = db.overrides[id]
   if o == "ignore" then return nil, "ignored" end
   if o == "bags" or o == "bank" then return o, "your rule" end
+  if TOOLS[id] then return db.bankTools and "bank" or nil, "profession tool (Forever doesn't need it in your bags)" end
   if forceRestore then
     return (cdb.stashed[id] or 0) > 0 and "bags" or nil, "stored by bank all"
   end
@@ -91,4 +92,4 @@ function Decide(id, skill)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Rules.lua"] = "3.0.3"
+ns.stamps["Core/Rules.lua"] = "3.0.4"

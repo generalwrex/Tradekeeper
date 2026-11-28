@@ -22,7 +22,7 @@ end
 
 -- Only crafting-type things go in the ledger (keeps saved data small)
 function LedgerItem(id)
-  if NOT_MATS[id] or TOOLS[id] then return false end
+  if NOT_MATS[id] or TOOLS[id] or CAMP_ITEMS[id] then return false end
   if cdb and cdb.stock and cdb.stock[id] then return true end
   local classID = (C_Item and C_Item.GetItemInfoInstant and select(6, C_Item.GetItemInfoInstant(id)))
     or (GetItemInfoInstant and select(6, GetItemInfoInstant(id)))
@@ -161,4 +161,4 @@ function HookTooltips()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Ledger.lua"] = "3.0.3"
+ns.stamps["Core/Ledger.lua"] = "3.0.4"

@@ -14,9 +14,7 @@ AddProfession(171, {
   formula = 6,     -- Recipe item subclass for its recipes
   word = "recipe",
   what = "Herbs and vials: what your recipes use comes out, outgrown herbs go in.",
-  tools = {
-    9149, -- Philosopher's Stone
-  },
+  tools = {}, -- Philosopher's Stone is an upgradable trinket on Forever, not a tool
   camp = {
     279956, -- Mana Well (20)
     279970, -- Fermenter (140)
@@ -31,4 +29,4 @@ AddProfession(171, {
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Alchemy.lua"] = "3.0.3"
+ns.stamps["Professions/Alchemy.lua"] = "3.0.4"

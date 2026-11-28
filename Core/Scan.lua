@@ -39,7 +39,8 @@ end
 -- Is this item a crafting mat Tradekeeper should move?
 function IsMat(id)
   if not id then return false end
-  if db.blacklist[id] or TOOLS[id] or NOT_MATS[id] then return false end
+  if db.blacklist[id] or CAMP_ITEMS[id] or NOT_MATS[id] then return false end
+  if TOOLS[id] then return db.bankTools and true or false end
   if db.overrides[id] then return true end
   if ProfOn(ENCHANTING_LINE) and (MATS[id] or RODS[id] or db.ranges[id]) then return true end
   local classID, subclassID = ItemClass(id)
@@ -258,4 +259,4 @@ function QueueScan()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Scan.lua"] = "3.0.3"
+ns.stamps["Core/Scan.lua"] = "3.0.4"

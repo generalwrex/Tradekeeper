@@ -18,10 +18,12 @@ AddProfession(185, {
   tools = {
     4471, -- Flint and Tinder
   },
-  -- Basic Campfire Kit, Cookie's Feast and Iron Oven: item IDs not known yet.
   camp = {
+    279981, -- Basic Campfire Kit (Cooking 1)
     279961, -- Journeyman Campfire Kit (Cooking 90)
     279974, -- Expert Campfire Kit (Cooking 200)
+    279957, -- Cookie's Feast (140)
+    279982, -- Iron Oven (300)
   },
   vendor = {
     2678, -- Mild Spices
@@ -36,4 +38,4 @@ AddProfession(185, {
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Cooking.lua"] = "3.0.3"
+ns.stamps["Professions/Cooking.lua"] = "3.0.4"

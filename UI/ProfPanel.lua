@@ -82,4 +82,4 @@ end
 ns.UpdateProfButton = UpdateProfButton
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/ProfPanel.lua"] = "3.0.3"
+ns.stamps["UI/ProfPanel.lua"] = "3.0.4"
