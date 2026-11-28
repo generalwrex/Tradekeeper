@@ -261,4 +261,4 @@ function OnGuildBank(open)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/GetMats.lua"] = "2.9.8"
+ns.stamps["UI/GetMats.lua"] = "2.9.9"

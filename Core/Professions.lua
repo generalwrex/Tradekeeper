@@ -191,4 +191,4 @@ function ProfData(line)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Professions.lua"] = "2.9.8"
+ns.stamps["Core/Professions.lua"] = "2.9.9"

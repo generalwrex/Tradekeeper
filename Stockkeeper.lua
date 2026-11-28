@@ -1,1 +1,0 @@
--- No longer used: Stockkeeper is split into Core/, UI/ and Professions/ now. Safe to delete.

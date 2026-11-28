@@ -25,7 +25,7 @@ function BuildOptions()
   if window.SetTitle then window:SetTitle("Stockkeeper Settings") end
   if window.SetPortraitToAsset then window:SetPortraitToAsset(ICON)
   elseif window.SetPortraitTextureRaw then window:SetPortraitTextureRaw(ICON) end
-  window:SetSize(440, 640)
+  window:SetSize(440, 680)
   window:SetPoint("CENTER")
   window:SetFrameStrata("DIALOG")
   window:SetMovable(true)
@@ -56,6 +56,8 @@ function BuildOptions()
 
   local sub = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
   sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+  sub:SetWidth(390)
+  sub:SetJustifyH("LEFT")
   sub:SetText("Bank options are in the Stockkeeper menu (the tab on the bank window).")
 
   -- Everything else lives in the Stockkeeper menu on the bank window.
@@ -143,7 +145,7 @@ function BuildOptions()
   drop:SetScript("OnClick", TakeCursor)
 
   local rows = {}
-  local MAX_ROWS = 14
+  local MAX_ROWS = 10
   for i = 1, MAX_ROWS do
     local row = CreateFrame("Button", nil, panel)
     row:SetSize(320, 16)
@@ -199,4 +201,4 @@ function OpenOptions()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Options.lua"] = "2.9.8"
+ns.stamps["UI/Options.lua"] = "2.9.9"

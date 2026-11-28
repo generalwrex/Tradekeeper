@@ -194,4 +194,4 @@ function FreeIn(list)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Bags.lua"] = "2.9.8"
+ns.stamps["Core/Bags.lua"] = "2.9.9"

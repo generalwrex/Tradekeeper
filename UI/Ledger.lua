@@ -413,15 +413,15 @@ local function ItemMenu(id)
   if MenuUtil and MenuUtil.CreateContextMenu then
     MenuUtil.CreateContextMenu(UIParent, function(_, root)
       root:CreateTitle(name)
-      root:CreateButton(IsMarkedForSale(id) and "Unmark safe to sell" or "Mark safe to sell", function() ToggleForSale(id) end)
+      root:CreateButton(IsMarkedForSale(id) and "Unmark safe to sell" or "Mark safe to sell", function() Safely("safe to sell", ToggleForSale, id) end)
       if cdb.stock[id] then
-        root:CreateButton("Remove stock target (" .. cdb.stock[id] .. ")", function()
+        root:CreateButton("Remove stock target (" .. cdb.stock[id] .. ")", function() Safely("stock target", function()
           cdb.stock[id] = nil
           Print(name .. ": stock target removed.")
           RefreshLedger()
-        end)
+        end) end)
       elseif CanStock(id) then
-        root:CreateButton("Keep 20 in bags (stock target)", function() AddStock(id, 20) end)
+        root:CreateButton("Keep 20 in bags (stock target)", function() Safely("stock target", AddStock, id, 20) end)
       end
     end)
   else
@@ -530,4 +530,4 @@ _G.BINDING_NAME_STOCKKEEPER_SELLMODE = "Start or stop marking items safe to sell
 _G.StockkeeperToggleSellMode = function() Safely("sell mode", function() SetSellMode(not sellMode) end) end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Ledger.lua"] = "2.9.8"
+ns.stamps["UI/Ledger.lua"] = "2.9.9"

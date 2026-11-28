@@ -114,4 +114,4 @@ function FindBestRod(includeBank)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Enchanting.lua"] = "2.9.8"
+ns.stamps["Professions/Enchanting.lua"] = "2.9.9"

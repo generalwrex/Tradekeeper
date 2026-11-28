@@ -69,7 +69,7 @@ DEFAULTS = {
   chars = {},             -- Keeper's Ledger: [Name-Realm] = { class, bags = {}, bank = {} }
   keepTopMats = false,    -- always keep max-level mats in bags
   bankAll = false,        -- bank every mat (keeps your best runed rod)
-  bankBags = {},          -- [bank container number] = true; empty = any bank bag
+  bankBags = {},          -- [bank tab index, 1 = first] = true; empty = any bank tab
   bankOverflow = true,    -- use other bank bags when your picked ones are full
   getMatsButton = true,   -- Get Mats button on profession windows
   matchBankBg = true,     -- menu uses the bank window's background art (Classic)
@@ -153,4 +153,4 @@ end
 ns.Safely = Safely
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Init.lua"] = "2.9.8"
+ns.stamps["Core/Init.lua"] = "2.9.9"
