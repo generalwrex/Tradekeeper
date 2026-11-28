@@ -25,7 +25,7 @@ function BuildOptions()
   if window.SetTitle then window:SetTitle("Tradekeeper Settings") end
   if window.SetPortraitToAsset then window:SetPortraitToAsset(ICON)
   elseif window.SetPortraitTextureRaw then window:SetPortraitTextureRaw(ICON) end
-  window:SetSize(440, 680)
+  window:SetSize(440, 720)
   window:SetPoint("CENTER")
   window:SetFrameStrata("DIALOG")
   window:SetMovable(true)
@@ -71,6 +71,7 @@ function BuildOptions()
     { "showErrors", "Also mention errors in chat (always saved for /stk bug)" },
     { "ledgerTooltip", "Show your characters' counts in item tooltips" },
     { "matchBankBg", "Menu uses the bank's background (off = plain dark)" },
+    { "allProfTabs", "Show tabs for professions this character doesn't have" },
     { "bankTools", "Bank profession tools (Forever doesn't need them in your bags)" },
   }
   local prev = sub
@@ -93,6 +94,7 @@ function BuildOptions()
         Safely("profession tab", ns.UpdateProfButton)
       end
       if key == "matchBankBg" and ns.ApplyBackground then ns.ApplyBackground() end
+      if key == "allProfTabs" and ns.RefreshPopout then Safely("menu", ns.RefreshPopout) end
     end)
     prev = cb
   end
@@ -202,4 +204,4 @@ function OpenOptions()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Options.lua"] = "3.0.5"
+ns.stamps["UI/Options.lua"] = "3.0.6"

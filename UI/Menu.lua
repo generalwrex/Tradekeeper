@@ -73,6 +73,26 @@ function SelectedProf()
   return db.barProf
 end
 
+-- Profession tabs: only the ones this character has (Settings can show all).
+-- 34 px each, smaller when they wouldn't fit in one row; a few sit together on the left.
+function LayoutProfTabs()
+  local shown = {}
+  for _, tab in ipairs(popout.profTabs or {}) do
+    local show = db.allProfTabs or KnowsProfession(tab.line)
+    tab:SetShown(show and true or false)
+    if show then shown[#shown + 1] = tab end
+  end
+  local n = #shown
+  if n == 0 then return end
+  local size = math.min(34, math.floor((INNER - (n - 1) * 4) / n))
+  local gap = n > 1 and math.min(12, (INNER - n * size) / (n - 1)) or 0
+  for i, tab in ipairs(shown) do
+    tab:SetSize(size, size)
+    tab:ClearAllPoints()
+    tab:SetPoint("TOPLEFT", popout.x0 + (i - 1) * (size + gap), -86)
+  end
+end
+
 function RefreshPopout()
   if not popout or not popout:IsShown() then return end
   if popout.sellBtn then popout.sellBtn:SetShown(db.sellButton and true or false) end
@@ -121,6 +141,7 @@ function RefreshPopout()
   bar:SetValue(skill or 0)
   bar.left:SetText(barLine and ProfName(barLine) or "No crafting profession")
   bar.right:SetText(skill and (skill .. " / " .. (maxSkill or "?")) or "")
+  LayoutProfTabs()
   for _, tab in ipairs(popout.profTabs or {}) do tab:Refresh() end
   -- Profession-only settings for the selected tab
   local special = SpecialFor(SelectedProf())
@@ -349,9 +370,8 @@ function BuildPopout(parent)
   p.skillBar = bar
 
   -- Profession tabs: left-click opens it, right-click turns its sorting on/off
-  -- 34 px tabs, smaller when they wouldn't fit in one row (4 px apart at least)
-  local tabSize = math.min(34, math.floor((INNER - (#PROF_ORDER - 1) * 4) / #PROF_ORDER))
-  local gap = (INNER - #PROF_ORDER * tabSize) / (#PROF_ORDER - 1)
+  -- Sized and placed by LayoutProfTabs (only the professions you have show)
+  local tabSize = 34
   p.profTabs = {}
   for i, line in ipairs(PROF_ORDER) do
     local info = PROFESSIONS[line]
@@ -402,7 +422,7 @@ function BuildPopout(parent)
       local c = selected and pal.edge or (live and { 0.55, 0.45, 0.2 } or pal.edgeOff)
       if self.SetBackdropBorderColor then self:SetBackdropBorderColor(c[1], c[2], c[3], 1) end
     end
-    tab:SetPoint("TOPLEFT", x0 + (i - 1) * (tabSize + gap), -86)
+    tab.line = line
     p.profTabs[i] = tab
   end
 
@@ -655,4 +675,4 @@ end
 ns.UpdateButton = UpdateButton
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Menu.lua"] = "3.0.5"
+ns.stamps["UI/Menu.lua"] = "3.0.6"

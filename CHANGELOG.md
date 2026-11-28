@@ -1,12 +1,13 @@
 # Tradekeeper changelog
 
-## Unreleased: 3.0.5
+## Unreleased: 3.0.6
 
 First public version. It started as a little "bank my dust" addon for myself and grew from there.
 
 - Sorts crafting mats at the bank for every profession, using your own recipes
 - Settings per profession, from tabs in the menu, with Apply to all
 - Gathering professions too: Mining, Herbalism, Skinning and Fishing have their own tabs (they have recipes on Forever)
+- The menu only shows tabs for professions your character has (a setting shows them all)
 - Get Mats on profession windows, with arrows on the count
 - Keeper's Ledger: stock targets, your mats across characters, fuzzy search
 - Tradekeeper tabs on the bank, profession windows and guild bank

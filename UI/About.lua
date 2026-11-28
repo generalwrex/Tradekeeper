@@ -64,4 +64,4 @@ end
 ns.ToggleAbout = ToggleAbout
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/About.lua"] = "3.0.5"
+ns.stamps["UI/About.lua"] = "3.0.6"

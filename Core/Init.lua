@@ -85,6 +85,7 @@ DEFAULTS = {
   sellButton = true,      -- coin button in the menu: click items in your bags to mark them
   bagClickMenu = true,    -- Ctrl + Alt + right-click a bag item: Tradekeeper's item menu
   quiet = false,          -- hide the summary message
+  allProfTabs = false,    -- menu shows tabs for professions you don't have too
   bankTools = false,      -- bank profession tools (Forever doesn't need them in your bags)
   showErrors = false,     -- also mention errors in chat (always saved for /stk bug)
   overrides = {},         -- [itemID] = "bags" | "bank"
@@ -154,4 +155,4 @@ end
 ns.Safely = Safely
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Init.lua"] = "3.0.5"
+ns.stamps["Core/Init.lua"] = "3.0.6"
