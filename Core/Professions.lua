@@ -59,7 +59,7 @@ NOT_MATS = {
 
 function SpecialFor(line) return PROF_SPECIAL[line] or PROF_SPECIAL.default end
 
--- Your professions: { [skillLine] = { name, rank, max } }
+-- Your professions, primary and secondary: { [skillLine] = { name, rank, max } }
 function MyProfessions()
   local out = {}
   if GetProfessions and GetProfessionInfo then
@@ -67,6 +67,18 @@ function MyProfessions()
       if idx then
         local name, _, rank, maxRank, _, _, line = GetProfessionInfo(idx)
         if line then out[line] = { name = name, rank = rank, max = maxRank } end
+      end
+    end
+  end
+  -- Secondary skills the list above may leave out (First Aid on newer clients):
+  -- ask the skill line itself
+  if C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID then
+    for line in pairs(PROFESSIONS) do
+      if not out[line] then
+        local info = Try(C_SkillInfo.GetSkillLineInfoByID, line)
+        if type(info) == "table" and (info.maxRank or 0) > 0 then
+          out[line] = { name = info.name or PROFESSIONS[line].name, rank = info.rank or 0, max = info.maxRank }
+        end
       end
     end
   end
@@ -159,4 +171,4 @@ function ProfData(line)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Professions.lua"] = "3.0.6"
+ns.stamps["Core/Professions.lua"] = "3.0.7"

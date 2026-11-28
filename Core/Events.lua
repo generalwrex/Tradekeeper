@@ -119,4 +119,4 @@ do
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Events.lua"] = "3.0.6"
+ns.stamps["Core/Events.lua"] = "3.0.7"

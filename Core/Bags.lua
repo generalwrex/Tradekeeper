@@ -213,4 +213,4 @@ function AnyBagLocked()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Bags.lua"] = "3.0.6"
+ns.stamps["Core/Bags.lua"] = "3.0.7"
