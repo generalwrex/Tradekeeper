@@ -1,0 +1,225 @@
+-- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Read the LICENSE file before using any of this code.
+-- Stockkeeper: Commands.lua
+-- Chat commands (/stk).
+
+local ADDON, ns = ...
+ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
+setfenv(1, ns.env)
+
+------------------------------------------------------------------------
+-- Slash commands
+------------------------------------------------------------------------
+function ParseID(s)
+  if not s then return end
+  return tonumber(s:match("item:(%d+)")) or tonumber(s:match("^%s*(%d+)"))
+end
+
+function List()
+  local skill = GetProfSkill(ENCHANTING_LINE) or 0
+  bestRod = FindBestRod(bankOpen)
+  Print("Mats you have and where they go:")
+  local seen = {}
+  local lists = { BagIDs() }
+  if bankOpen then lists[2] = BankIDs() end
+  for _, list in ipairs(lists) do
+    for _, bag in ipairs(list) do
+      for slot = 1, (GetNumSlots(bag) or 0) do
+        local id = GetItemIDAt(bag, slot)
+        if id and not seen[id] and IsMat(id) then
+          seen[id] = true
+          local dest, why = Decide(id, skill)
+          print(string.format("  %s -> %s (%s)", ItemName(id), dest or "left alone", why or "?"))
+        end
+      end
+    end
+  end
+  if not next(seen) then print("  none") end
+end
+
+-- The everyday ones. Everything else is in the menu; /stk help all lists the rest.
+HELP = {
+  "|cffffd100/stk|r  swap mats (at the bank), or open settings",
+  "|cffffd100/stk all|r  bank every mat  -  |cffffd100/stk restore|r  take them back out",
+  "|cffffd100/stk why|r <item>  where an item goes and why",
+  "|cffffd100/stk ledger|r  stock targets and your mats across characters",
+  "|cffffd100/stk about|r  -  |cffffd100/stk bug|r  report a problem",
+}
+
+HELP_ALL = {
+  "|cffffd100Bank|r  /stk, /stk all, /stk restore, /stk list",
+  "|cffffd100Ledger|r  /stk ledger, /stk keep <item> <amount> (0 removes), /stk sell [item] (mark safe to sell; no item = click-to-mark mode)",
+  "|cffffd100Items|r  /stk why, bags, bank, clear <item>, /stk blacklist [add/remove <item>]",
+  "|cffffd100Setup|r  /stk options, /stk theme classic/modern, /stk free <n>, /stk bankbag <n>",
+  "|cffffd100Recipes|r  /stk open, /stk scan (with a profession window open), /stk mats <n>, /stk range <item> <min> <max>, /stk resetrange <item>",
+  "|cffffd100Help|r  /stk about, /stk bug, /stk where",
+  "<item> = a shift-clicked link or an item ID",
+}
+
+_G.SLASH_STOCKKEEPER1 = "/stk"
+_G.SLASH_STOCKKEEPER2 = "/stockkeeper"
+SlashCmdList.STOCKKEEPER = function(msg)
+  msg = msg or ""
+  local cmd, rest = msg:match("^%s*(%S*)%s*(.-)%s*$")
+  cmd = (cmd or ""):lower()
+  if cmd == "" then
+    -- at the bank: swap. Anywhere else: settings.
+    if bankOpen then Swap(true) else OpenOptions() end
+  elseif cmd == "mats" then
+    GetMats(tonumber(rest) or 1)
+  elseif cmd == "ledger" then
+    ToggleLedger()
+  elseif cmd == "sell" and rest:match("^%s*$") and not HoveredItem() then
+    SetSellMode(not sellMode)
+  elseif cmd == "sell" then
+    local id = ParseID(rest) or HoveredItem()
+    if not id then return Print("Usage: /stk sell <item>, or hover an item and use the key you set (Key Bindings > AddOns > Stockkeeper).") end
+    ToggleForSale(id)
+  elseif cmd == "keep" then
+    local id = ParseID(rest)
+    if not id then return Print("Usage: /stk keep <item> <amount>  (0 removes it)") end
+    local n
+    if rest:find("item:") then
+      n = tonumber(rest:match("|r%s*(%d+)%s*$") or rest:match("%]%s*(%d+)%s*$"))
+    else
+      n = tonumber(select(2, rest:match("^%s*(%d+)%s+(%d+)")))
+    end
+    if n == 0 then
+      cdb.stock[id] = nil
+      Print(ItemName(id) .. ": stock target removed.")
+      if ns.RefreshLedger then ns.RefreshLedger() end
+    else
+      AddStock(id, n or 20)
+    end
+  elseif cmd == "about" then
+    ToggleAbout()
+    print(IconTag(14) .. " Stockkeeper " .. VERSION .. " by " .. AUTHOR)
+    -- Which version of each file actually loaded (spots stale copies)
+    local names = {}
+    for path in pairs(ns.stamps or {}) do names[#names + 1] = path end
+    table.sort(names)
+    local parts = {}
+    for _, path in ipairs(names) do parts[#parts + 1] = path .. "=" .. ns.stamps[path] end
+    print("Files loaded (" .. #names .. "/19): " .. table.concat(parts, ", "))
+  elseif cmd == "open" then
+    OpenProfession()
+  elseif cmd == "theme" then
+    local t = (rest or ""):lower()
+    if t ~= "classic" and t ~= "modern" then
+      return Print("Theme is " .. (db.theme or "classic") .. ". Usage: /stk theme classic|modern")
+    end
+    db.theme = t
+    ApplyTheme()
+    Print("Theme: " .. t .. ".")
+  elseif cmd == "bug" then
+    ShowBugReport()
+  elseif cmd == "where" then
+    local function pos(f) if not f or not f.GetLeft then return "missing" end
+      return string.format("L%s B%s T%s shown=%s", tostring(f:GetLeft() and math.floor(f:GetLeft())),
+        tostring(f:GetBottom() and math.floor(f:GetBottom())), tostring(f:GetTop() and math.floor(f:GetTop())), tostring((f:IsVisible()))) end
+    Print("BankFrame " .. pos(BankFrame) .. " | money " .. pos(BankFrameMoneyFrame) .. " | button " .. pos(StockkeeperButton)
+      .. " | screen h " .. math.floor(UIParent:GetHeight()))
+  elseif cmd == "all" then
+    Swap(true, true)
+  elseif cmd == "restore" then
+    Swap(true, false, true)
+  elseif cmd == "options" or cmd == "config" then
+    OpenOptions()
+  elseif cmd == "list" then
+    List()
+  elseif cmd == "bankbag" or cmd == "bb" then
+    local n = tonumber(rest)
+    if not n then
+      local t = {}
+      for i in pairs(db.bankBags) do t[#t + 1] = i end
+      table.sort(t)
+      return Print("Depositing into bank bags: " .. (#t > 0 and table.concat(t, ", ") or "any") .. ". Usage: /stk bankbag <n>")
+    end
+    db.bankBags[n] = not db.bankBags[n] or nil
+    Print("Bank bag " .. n .. (db.bankBags[n] and " will be used for mats." or " removed."))
+  elseif cmd == "free" then
+    local n = tonumber(rest)
+    if not n then return Print("Keeping " .. db.keepFree .. " normal bag slots free. Usage: /stk free <n>") end
+    db.keepFree = math.max(0, math.min(40, math.floor(n)))
+    Print("Will keep " .. db.keepFree .. " normal bag slots free.")
+  elseif cmd == "why" then
+    local id = ParseID(rest)
+    if not id then return Print("Give me an item link or ID.") end
+    local classID, subclassID
+    if C_Item and C_Item.GetItemInfoInstant then classID, subclassID = select(6, C_Item.GetItemInfoInstant(id)) end
+    local skill = GetProfSkill(ENCHANTING_LINE) or 0
+    bestRod = FindBestRod(bankOpen)
+    if db.blacklist[id] then return Print(ItemName(id) .. " is blacklisted, never moved.") end
+    if TOOLS[id] then return Print(ItemName(id) .. " is a profession tool, never moved.") end
+    local dest, why = Decide(id, skill)
+    local usable, old, any, made = MatUse(id)
+    local users = {}
+    for line, d in pairs(cdb.prof or {}) do if d.all[id] then users[#users + 1] = ProfName(line) end end
+    Print(string.format("%s (id %d, class %s/%s): mat=%s, used by %s, made by you=%s -> %s (%s)",
+      ItemName(id), id, tostring(classID), tostring(subclassID), tostring(IsMat(id)),
+      #users > 0 and table.concat(users, ", ") or "none of your recipes", tostring(made or false),
+      IsMat(id) and (dest or "left alone") or "not touched", IsMat(id) and (why or "?") or "not a mat"))
+  elseif cmd == "scan" then
+    Scan()
+  elseif cmd == "bags" or cmd == "bank" then
+    local id = ParseID(rest)
+    if not id then return Print("Give me an item link or ID.") end
+    db.overrides[id] = cmd
+    db.blacklist[id] = nil
+    Print(ItemName(id) .. ": always goes to your " .. cmd .. ".")
+  elseif cmd == "ignore" or cmd == "blacklist" or cmd == "bl" then
+    local sub, arg = rest:match("^(%S*)%s*(.-)$")
+    sub = (sub or ""):lower()
+    if cmd ~= "ignore" and (sub == "" or sub == "list") then
+      Print("Blacklist (never moved):")
+      local any
+      for id in pairs(db.blacklist) do any = true; print("  " .. ItemName(id) .. " (" .. id .. ")") end
+      if not any then print("  empty") end
+      return
+    end
+    local remove = sub == "remove" or sub == "del"
+    local id = ParseID(cmd == "ignore" and rest or ((sub == "add" or remove) and arg or rest))
+    if not id then return Print("Usage: /stk blacklist add|remove <item>") end
+    if remove then
+      db.blacklist[id] = nil
+      Print(ItemName(id) .. " removed from the blacklist.")
+    else
+      db.blacklist[id] = true
+      db.overrides[id] = nil
+      Print(ItemName(id) .. " blacklisted, it'll never be moved.")
+    end
+    if ns.RefreshBlacklist then ns.RefreshBlacklist() end
+  elseif cmd == "clear" then
+    local id = ParseID(rest)
+    if not id then return Print("Give me an item link or ID.") end
+    db.overrides[id] = nil
+    Print(ItemName(id) .. ": bags/bank rule removed (blacklist is separate).")
+  elseif cmd == "range" then
+    local id = ParseID(rest)
+    local mn, mx = rest:match("(%d+)%s+(%d+)%s*$")
+    mn, mx = tonumber(mn), tonumber(mx)
+    if not id or not mn or not mx or mn >= mx then
+      return Print("Usage: /stk range <item> <min> <max>")
+    end
+    db.ranges[id] = { mn, mx }
+    Print(string.format("%s: usable from %d, outgrown at %d.", ItemName(id), mn, mx))
+  elseif cmd == "resetrange" then
+    local id = ParseID(rest)
+    if not id then return Print("Give me an item link or ID.") end
+    db.ranges[id] = nil
+    local r = MATS[id]
+    Print(ItemName(id) .. ": " .. (r and string.format("back to %d-%d.", r[1], r[2]) or "removed."))
+  else
+    local all = cmd == "help" and (rest or ""):lower() == "all"
+    Print(all and "All commands:" or "Commands (|cffffd100/stk help all|r for the rest):")
+    for _, line in ipairs(all and HELP_ALL or HELP) do print("  " .. line) end
+  end
+end
+
+do
+  local rawSlash = SlashCmdList.STOCKKEEPER
+  SlashCmdList.STOCKKEEPER = function(msg) Safely("/stk " .. tostring(msg or ""), rawSlash, msg) end
+end
+
+ns.stamps = ns.stamps or {}
+ns.stamps["Commands.lua"] = "2.9.8"

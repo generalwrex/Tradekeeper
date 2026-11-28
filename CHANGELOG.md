@@ -1,0 +1,14 @@
+# Tradekeeper changelog
+
+## Unreleased: 2.9.8
+
+First public version. It started as a little "bank my dust" addon for myself and grew from there.
+
+- Sorts crafting mats at the bank for every profession, using your own recipes
+- Settings per profession, from tabs in the menu, with Apply to all
+- Get Mats on profession windows, with arrows on the count
+- Keeper's Ledger: stock targets, your mats across characters, fuzzy search
+- Tradekeeper tabs on the bank, profession windows and guild bank
+- Guild bank: deposit outgrown and too-high mats into the open tab, restock from it
+- Mark items safe to sell (click-to-mark mode that works with bag addons)
+- Classic and Modern themes, blacklist, /stk bug

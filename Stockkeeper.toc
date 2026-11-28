@@ -1,0 +1,32 @@
+## Interface: 16001
+## Title: Stockkeeper
+## Notes: Keeps your crafting mats sorted: what your recipes use comes to your bags, outgrown and too-high mats go to the bank.
+## Author: generalwrex (Archmage Naage)
+## Version: 2.9.8
+## Category: Professions
+## X-License: MIT
+## X-Website: https://github.com/generalwrex/Tradekeeper
+## X-Curse-Project-ID: 1837936
+## IconTexture: Interface\AddOns\Stockkeeper\Media\Icon3
+## SavedVariables: StockkeeperDB
+## SavedVariablesPerCharacter: StockkeeperCharDB
+
+Core\Init.lua
+Core\Professions.lua
+Professions\Enchanting.lua
+UI\Theme.lua
+Core\Bags.lua
+Core\Scan.lua
+Core\Rules.lua
+Core\Ledger.lua
+Core\Mover.lua
+UI\Menu.lua
+UI\Ledger.lua
+UI\Options.lua
+UI\GetMats.lua
+UI\Guild.lua
+UI\ProfPanel.lua
+UI\Bug.lua
+UI\About.lua
+Commands.lua
+Core\Events.lua

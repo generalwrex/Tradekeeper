@@ -1,0 +1,16 @@
+package-as: Stockkeeper
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - .github
+  - README.md
+  - CHANGELOG.md
+  - CURSEFORGE.md
+  - .gitignore
+  - .gitattributes
+  - rename-addon.ps1
+  - Media/Icon.tga
+  - Media/Icon2.tga

@@ -1,0 +1,156 @@
+-- Stockkeeper by generalwrex. Created 2026-11-27.
+-- Read the LICENSE file before using any of this code.
+-- Stockkeeper: Core/Init.lua
+-- Settings, saved data, chat output and safe calls.
+
+local ADDON, ns = ...
+ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
+setfenv(1, ns.env)
+
+-- Some game functions look up mixins (ColorMixin and friends) in the caller's
+-- own namespace without falling back to the globals, so keep copies here.
+for key, value in pairs(_G) do
+  if type(key) == "string" and key:sub(-5) == "Mixin" and type(value) == "table" then rawset(ns.env, key, value) end
+end
+
+-- Call a game function from the normal global namespace (for APIs that build
+-- mixin objects, like tooltip data)
+-- (No tail calls here: a tail call drops this function from the stack, and
+-- the game would see our namespace as the caller again.)
+local runGlobal = function(fn, ...)
+  local r = { fn(...) }
+  return unpack(r, 1, table.maxn(r))
+end
+setfenv(runGlobal, _G)
+function InGlobal(fn, ...)
+  local r = { runGlobal(fn, ...) }
+  return unpack(r, 1, table.maxn(r))
+end
+
+-- About: who made it, where to find them, who helped
+AUTHOR = "generalwrex"
+AUTHOR_CHARACTER = "Archmage Naage"
+-- Everyone who helped, and what for: { "Name", "what they did" }
+CREDITS = {
+}
+
+function AboutText()
+  local lines = {
+    IconTag(16) .. " |cffffd100Stockkeeper|r " .. VERSION .. " by |cffffffff" .. AUTHOR .. "|r",
+    "In game: |cff69ccf0" .. AUTHOR_CHARACTER .. "|r (PvE). Say hi!",
+    "Part of the Keeper family, with Scrollkeeper.",
+  }
+  if #CREDITS > 0 then
+    lines[#lines + 1] = " "
+    lines[#lines + 1] = "|cffffd100Thanks to|r"
+    for _, c in ipairs(CREDITS) do lines[#lines + 1] = "  |cffffffff" .. c[1] .. "|r - " .. c[2] end
+  end
+  return table.concat(lines, "\n")
+end
+
+DEFAULTS = {
+  auto = true,            -- swap automatically when the bank opens
+  depositAbove = true,    -- bank mats above your skill
+  depositOutgrown = true, -- bank mats you've outgrown
+  withdrawUsable = true,  -- pull usable mats out of the bank
+  allReagents = true,     -- also move non-dust reagents used by Enchanting recipes
+  bankOldRods = true,     -- bank a runed rod once you own a higher one
+  bankFormulas = true,    -- bank Enchanting formulas you can't learn yet
+  useReagentBag = true,   -- withdraw into the reagent bag / enchanting bags first
+  useNormalBags = true,   -- overflow into normal bags when those are full
+  keepFree = 2,           -- never fill your normal bags below this many free slots
+  tidyBags = true,        -- move usable mats from normal bags into the reagent bag
+  stackBags = true,       -- merge half-stacks of the same mat in your bags
+  profOn = {},            -- [skillLine] = false to stop sorting that profession's mats
+  keepVendor = true,      -- vendor reagents (thread, vials, flux...) stay in bags
+  profSettings = {},      -- [skillLine] = { withdrawUsable, depositOutgrown, depositAbove, bankFormulas }
+  barProf = 333,          -- which profession the menu's skill bar shows
+  ledgerTooltip = true,   -- show your characters' counts in item tooltips
+  chars = {},             -- Keeper's Ledger: [Name-Realm] = { class, bags = {}, bank = {} }
+  keepTopMats = false,    -- always keep max-level mats in bags
+  bankAll = false,        -- bank every mat (keeps your best runed rod)
+  bankBags = {},          -- [bank container number] = true; empty = any bank bag
+  bankOverflow = true,    -- use other bank bags when your picked ones are full
+  getMatsButton = true,   -- Get Mats button on profession windows
+  matchBankBg = true,     -- menu uses the bank window's background art (Classic)
+  theme = "classic",      -- "classic" or "modern"
+  useGuildBank = true,    -- Get Mats may take from the guild bank too
+  button = true,          -- show the tab on the bank window
+  profTab = true,         -- show the tab on profession windows
+  guildButton = true,     -- Stockkeeper button on the guild bank
+  guildStock = true,      -- guild bank button tops stock targets up from the open tab
+  guildOutgrown = true,   -- guild bank button deposits outgrown mats (per profession)
+  guildAbove = true,      -- guild bank button deposits too-high mats (per profession)
+  sellTooltip = true,     -- show your "safe to sell" marks in tooltips
+  sellButton = true,      -- coin button in the menu: click items in your bags to mark them
+  bagClickMenu = true,    -- Ctrl + Alt + right-click a bag item: Stockkeeper's item menu
+  quiet = false,          -- hide the summary message
+  showErrors = false,     -- also mention errors in chat (always saved for /stk bug)
+  overrides = {},         -- [itemID] = "bags" | "bank"
+  blacklist = {},         -- [itemID] = true, never moved
+  forSale = {},           -- [itemID] = true, you marked it safe to sell (just a note)
+  ranges = {},            -- [itemID] = { min, max } (your edits)
+}
+
+ICON = "Interface\\AddOns\\Stockkeeper\\Media\\Icon3"
+function IconTag(size) return "|T" .. ICON .. ":" .. (size or 14) .. "|t" end
+ns.IconTag = IconTag
+PREFIX = IconTag(14) .. " |cff9d7cffStockkeeper:|r "
+function Print(msg) print(PREFIX .. msg) end
+
+VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version"))
+  or (GetAddOnMetadata and GetAddOnMetadata(ADDON, "Version")) or "?"
+
+------------------------------------------------------------------------
+-- Safe calls
+------------------------------------------------------------------------
+
+-- Call a game function that may not exist. Returns nil on any failure.
+function Try(fn, ...)
+  if type(fn) ~= "function" then return nil end
+  local ok, a, b, c, d, e, f, g = pcall(fn, ...)
+  if ok then return a, b, c, d, e, f, g end
+end
+ns.Try = Try
+
+-- Run one of our own functions. If it breaks, save the error (for /stk bug)
+-- and tell the player once.
+shownErrors = {}
+
+-- Save an error for /stk bug (and say so in chat only if that's turned on)
+function RecordError(label, err)
+  err = tostring(err)
+  if StockkeeperDB then
+    StockkeeperDB.errors = StockkeeperDB.errors or {}
+    local list = StockkeeperDB.errors
+    list[#list + 1] = { at = time(), where = tostring(label), error = err }
+    while #list > 30 do table.remove(list, 1) end
+  end
+  if StockkeeperDB and StockkeeperDB.showErrors and not shownErrors[err] then
+    shownErrors[err] = true
+    Print("|cffff5555error in " .. tostring(label) .. ":|r " .. err .. " |cff999999(/stk bug to report)|r")
+  end
+end
+
+-- Run one of our own functions. Anything that breaks goes to our grabber
+-- (/stk bug), not the game's error window: thrown errors via pcall, and
+-- errors the game reports while our code runs via a borrowed error handler.
+local depth = 0
+function Safely(label, fn, ...)
+  local prev
+  if depth == 0 and geterrorhandler and seterrorhandler then
+    prev = geterrorhandler()
+    pcall(seterrorhandler, function(msg) RecordError(label, msg) end)
+  end
+  depth = depth + 1
+  local ok, err = pcall(fn, ...)
+  depth = depth - 1
+  if prev then pcall(seterrorhandler, prev) end
+  if ok then return true end
+  RecordError(label, err)
+  return false
+end
+ns.Safely = Safely
+
+ns.stamps = ns.stamps or {}
+ns.stamps["Core/Init.lua"] = "2.9.8"
