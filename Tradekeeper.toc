@@ -2,7 +2,7 @@
 ## Title: Tradekeeper
 ## Notes: Keeps your crafting mats sorted: what your recipes use comes to your bags, outgrown and too-high mats go to the bank.
 ## Author: generalwrex (Archmage Naage)
-## Version: 3.0.1
+## Version: 3.0.2
 ## Category: Professions
 ## X-License: MIT
 ## X-Website: https://github.com/generalwrex/Tradekeeper

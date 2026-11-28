@@ -7,6 +7,7 @@ local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
 setfenv(1, ns.env)
 
+-- Cooking also builds the campfires for camping (Basic, Journeyman, Expert).
 AddProfession(185, {
   name = "Cooking",
   icon = "Interface\\Icons\\INV_Misc_Food_15",
@@ -23,8 +24,11 @@ AddProfession(185, {
     3713, -- Soothing Spices
     159, -- Refreshing Spring Water
     1179, -- Ice Cold Milk
+    4470, -- Simple Wood (Basic Campfire)
+    11291, -- Star Wood (Journeyman Campfire, also runed rods)
+    272941, -- Thick Logs (Expert Campfire, new in Forever)
   },
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Cooking.lua"] = "3.0.1"
+ns.stamps["Professions/Cooking.lua"] = "3.0.2"

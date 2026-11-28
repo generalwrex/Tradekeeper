@@ -43,9 +43,9 @@ function IsMat(id)
   if db.overrides[id] then return true end
   if ProfOn(ENCHANTING_LINE) and (MATS[id] or RODS[id] or db.ranges[id]) then return true end
   local classID, subclassID = ItemClass(id)
-  if classID == 9 then -- recipes: only for professions you sort
-    local line = FORMULA_LINE[subclassID]
-    return line ~= nil and KnowsProfession(line) and ProfOn(line)
+  local recipeLine = FormulaLine(id)
+  if classID == 9 or recipeLine then -- recipes and blueprints: only for professions you sort
+    return recipeLine ~= nil and KnowsProfession(recipeLine) and ProfOn(recipeLine)
   end
   -- Never: consumables (potions, bandages, food, oils), weapons, armor
   if classID == 0 or classID == 2 or classID == 4 then return false end
@@ -62,9 +62,34 @@ function IsMat(id)
 end
 
 -- Recipe item ("Formula:", "Pattern:", "Plans:"...): which profession, or nil
+-- Forever's camping Blueprints, and any recipe item whose type we don't know,
+-- get their profession from the "Requires <profession> (N)" tooltip line.
+local tipLine = {}
+local function TooltipProfession(id)
+  if tipLine[id] then return tipLine[id] end
+  if not (C_TooltipInfo and C_TooltipInfo.GetItemByID) then return end
+  local ok, data = pcall(InGlobal, C_TooltipInfo.GetItemByID, id)
+  for _, l in ipairs(ok and data and data.lines or {}) do
+    local text = l.leftText
+    if text and text:find("%(%d+%)") then
+      for line, p in pairs(PROFESSIONS) do
+        if text:find(ProfName(line), 1, true) or text:find(p.name, 1, true) then
+          tipLine[id] = line -- only remembered once found (the tooltip may not be loaded yet)
+          return line
+        end
+      end
+    end
+  end
+end
+
+function IsBlueprint(id)
+  return (ItemName(id) or ""):find("^Blueprint:") ~= nil
+end
+
 function FormulaLine(id)
   local classID, subclassID = ItemClass(id)
-  if classID == 9 then return FORMULA_LINE[subclassID] end
+  if classID == 9 and FORMULA_LINE[subclassID] then return FORMULA_LINE[subclassID] end
+  if classID == 9 or IsBlueprint(id) then return TooltipProfession(id) end
 end
 function IsFormula(id) return FormulaLine(id) ~= nil end
 
@@ -233,4 +258,4 @@ function QueueScan()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Scan.lua"] = "3.0.1"
+ns.stamps["Core/Scan.lua"] = "3.0.2"

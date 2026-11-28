@@ -108,4 +108,4 @@ function ShowBugReport()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Bug.lua"] = "3.0.1"
+ns.stamps["UI/Bug.lua"] = "3.0.2"

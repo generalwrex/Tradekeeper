@@ -159,4 +159,4 @@ function PlaceTab(parent)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/BankTab.lua"] = "3.0.1"
+ns.stamps["UI/BankTab.lua"] = "3.0.2"

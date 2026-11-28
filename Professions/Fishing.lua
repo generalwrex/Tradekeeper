@@ -12,6 +12,7 @@ AddProfession(356, {
   name = "Fishing",
   icon = "Interface\\Icons\\Trade_Fishing",
   gathering = true,  -- no tab in the menu
+  formula = 9,     -- Recipe item subclass for fishing recipes
   tools = {
     6256, -- Fishing Pole
     6365, -- Strong Fishing Pole
@@ -24,4 +25,4 @@ AddProfession(356, {
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Fishing.lua"] = "3.0.1"
+ns.stamps["Professions/Fishing.lua"] = "3.0.2"

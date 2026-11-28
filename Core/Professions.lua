@@ -7,6 +7,9 @@ local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
 setfenv(1, ns.env)
 
+-- Camping (Forever): every profession, gathering ones too, crafts camp objects;
+-- their reagents come from the recipe scan like any other recipe, Blueprints
+-- are recognized in Core/Scan.lua (FormulaLine), camping wood is in Cooking.lua.
 -- Every profession has its own file in Professions\ and registers itself
 -- here with AddProfession. These tables are built from those files.
 PROFESSIONS = {}     -- [skillLine] = { name, icon, formula, what, order, gathering }
@@ -153,4 +156,4 @@ function ProfData(line)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Professions.lua"] = "3.0.1"
+ns.stamps["Core/Professions.lua"] = "3.0.2"

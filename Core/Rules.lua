@@ -40,7 +40,7 @@ function Decide(id, skill)
   if IsFormula(id) then
     local req, known, line = FormulaInfo(id)
     local pname = line and ProfName(line) or "that profession"
-    local word = RecipeWord(line)
+    local word = IsBlueprint(id) and "blueprint" or RecipeWord(line)
     if known then return nil, word .. " you already know" end
     local have = line and GetProfSkill(line) or 0
     if req and have < req then
@@ -91,4 +91,4 @@ function Decide(id, skill)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Rules.lua"] = "3.0.1"
+ns.stamps["Core/Rules.lua"] = "3.0.2"

@@ -18,10 +18,8 @@ AddProfession(202, {
     6219, -- Arclight Spanner
     10498, -- Gyromatic Micro-Adjustor
   },
-  vendor = {
-    4470, -- Simple Wood
-  },
+  vendor = {},
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Engineering.lua"] = "3.0.1"
+ns.stamps["Professions/Engineering.lua"] = "3.0.2"
