@@ -2,7 +2,7 @@
 ## Title: Tradekeeper
 ## Notes: Keeps your crafting mats sorted: what your recipes use comes to your bags, outgrown and too-high mats go to the bank.
 ## Author: generalwrex (Archmage Naage)
-## Version: 3.0.0
+## Version: 3.0.1
 ## Category: Professions
 ## X-License: MIT
 ## X-Website: https://github.com/generalwrex/Tradekeeper
@@ -12,14 +12,29 @@
 ## SavedVariablesPerCharacter: TradekeeperCharDB
 
 Core\Init.lua
+Core\Util.lua
 Core\Professions.lua
 Professions\Enchanting.lua
+Professions\Tailoring.lua
+Professions\Leatherworking.lua
+Professions\Blacksmithing.lua
+Professions\Alchemy.lua
+Professions\Engineering.lua
+Professions\Cooking.lua
+Professions\FirstAid.lua
+Professions\Mining.lua
+Professions\Herbalism.lua
+Professions\Skinning.lua
+Professions\Fishing.lua
 UI\Theme.lua
 Core\Bags.lua
 Core\Scan.lua
 Core\Rules.lua
 Core\Ledger.lua
 Core\Mover.lua
+Core\GuildBank.lua
+UI\Widgets.lua
+UI\BankTab.lua
 UI\Menu.lua
 UI\Ledger.lua
 UI\Options.lua
@@ -28,5 +43,5 @@ UI\Guild.lua
 UI\ProfPanel.lua
 UI\Bug.lua
 UI\About.lua
-Commands.lua
+Core\Commands.lua
 Core\Events.lua

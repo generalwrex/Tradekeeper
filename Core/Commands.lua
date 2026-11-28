@@ -1,6 +1,6 @@
 -- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
--- Tradekeeper: Commands.lua
+-- Tradekeeper: Core/Commands.lua
 -- Chat commands (/stk).
 
 local ADDON, ns = ...
@@ -101,7 +101,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     table.sort(names)
     local parts = {}
     for _, path in ipairs(names) do parts[#parts + 1] = path .. "=" .. ns.stamps[path] end
-    print("Files loaded (" .. #names .. "/19): " .. table.concat(parts, ", "))
+    print("Files loaded (" .. #names .. "/34): " .. table.concat(parts, ", "))
   elseif cmd == "open" then
     OpenProfession()
   elseif cmd == "theme" then
@@ -223,4 +223,4 @@ do
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Commands.lua"] = "3.0.0"
+ns.stamps["Core/Commands.lua"] = "3.0.1"

@@ -161,4 +161,4 @@ function HookTooltips()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Ledger.lua"] = "3.0.0"
+ns.stamps["Core/Ledger.lua"] = "3.0.1"

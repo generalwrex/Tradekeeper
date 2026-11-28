@@ -87,10 +87,6 @@ function FormulaInfo(id)
   return req, known, line
 end
 
-function LinkID(link)
-  return link and tonumber(link:match("item:(%d+)"))
-end
-
 -- Which of your professions is the open window? (skill line, or nil)
 function OpenWindowLine()
   local T = C_TradeSkillUI
@@ -181,8 +177,6 @@ function ScanOld()
   end
 end
 
-function CountKeys(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
-
 -- Old saves kept one Enchanting scan at the top level: move it under its profession
 function MigrateScan()
   if cdb.scanned and cdb.usable and not (cdb.prof and cdb.prof[ENCHANTING_LINE]) then
@@ -239,4 +233,4 @@ function QueueScan()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Scan.lua"] = "3.0.0"
+ns.stamps["Core/Scan.lua"] = "3.0.1"

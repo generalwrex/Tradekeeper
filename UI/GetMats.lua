@@ -11,26 +11,7 @@ setfenv(1, ns.env)
 -- Get Mats: on a profession window, pull a recipe's reagents from the
 -- bank and/or guild bank into your bags.
 ------------------------------------------------------------------------
-gbankOpen = false
 -- { needs = { [itemID] = left }, moved, ticker, ticks }
-
-function CountInBags(id)
-  local n = 0
-  for _, bag in ipairs(BagIDs()) do
-    for slot = 1, (GetNumSlots(bag) or 0) do
-      if GetItemIDAt(bag, slot) == id then n = n + SlotCount(bag, slot) end
-    end
-  end
-  return n
-end
-
-function AnyBagLocked()
-  for _, bag in ipairs(BagIDs()) do
-    for slot = 1, (GetNumSlots(bag) or 0) do
-      if GetItemIDAt(bag, slot) and IsLocked(bag, slot) then return true end
-    end
-  end
-end
 
 -- Selected recipe in the profession window
 function SelectedRecipeID()
@@ -81,15 +62,6 @@ function FetchFromBank(id, left)
       end
     end
   end
-end
-
-function GuildTabs()
-  local tabs = {}
-  for tab = 1, (Try(GetNumGuildBankTabs) or 0) do
-    local _, _, viewable, _, _, remaining = Try(GetGuildBankTabInfo, tab)
-    if viewable and (remaining == nil or remaining ~= 0) then tabs[#tabs + 1] = tab end
-  end
-  return tabs
 end
 
 function FetchFromGuild(id, left)
@@ -179,11 +151,6 @@ function GetMats(times)
 end
 ns.GetMats = GetMats
 
--- Get Mats may use the guild bank (set per profession, for the open window)
-function GuildOK()
-  return PS(OpenWindowLine and OpenWindowLine(), "useGuildBank") and true or false
-end
-
 function UpdateMatsButton()
   local form = ProfessionsFrame and ProfessionsFrame.CraftingPage and ProfessionsFrame.CraftingPage.SchematicForm
   if not form then return end
@@ -249,16 +216,5 @@ function UpdateMatsButton()
 end
 ns.UpdateMatsButton = UpdateMatsButton
 
-function OnGuildBank(open)
-  gbankOpen = open
-  if open then
-    for _, tab in ipairs(GuildTabs()) do Try(QueryGuildBankTab, tab) end
-  elseif fetch and not bankOpen then
-    StopFetch("Guild bank closed.")
-  end
-  UpdateMatsButton()
-  if open then C_Timer.After(0.5, function() Safely("guild button", UpdateGuildButton) end) end
-end
-
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/GetMats.lua"] = "3.0.0"
+ns.stamps["UI/GetMats.lua"] = "3.0.1"

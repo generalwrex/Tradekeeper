@@ -13,23 +13,6 @@ local LW = W - PAD * 2
 local STOCK_ROWS = 7
 local LIST_ROW_H = 18
 
--- Fuzzy match: the letters of q in order in name. Lower is better, nil = no match.
--- A plain piece of the name ranks first, then letters close together and early.
-function FuzzyScore(name, q)
-  local lname = name:lower()
-  q = q:lower()
-  local start = lname:find(q, 1, true)
-  if start then return start end
-  local pos, score, last = 0, 100, 0
-  for c in q:gsub("%s+", ""):gmatch(".") do
-    local at = lname:find(c, pos + 1, true)
-    if not at then return nil end
-    score = score + (at - last)
-    last, pos = at, at
-  end
-  return score
-end
-
 local function ItemIcon(id)
   return (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id))
     or (GetItemIcon and GetItemIcon(id)) or "Interface\\Icons\\INV_Misc_QuestionMark"
@@ -530,4 +513,4 @@ _G.BINDING_NAME_TRADEKEEPER_SELLMODE = "Start or stop marking items safe to sell
 _G.TradekeeperToggleSellMode = function() Safely("sell mode", function() SetSellMode(not sellMode) end) end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Ledger.lua"] = "3.0.0"
+ns.stamps["UI/Ledger.lua"] = "3.0.1"

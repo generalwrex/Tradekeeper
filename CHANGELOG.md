@@ -1,6 +1,6 @@
 # Tradekeeper changelog
 
-## Unreleased: 3.0.0
+## Unreleased: 3.0.1
 
 First public version. It started as a little "bank my dust" addon for myself and grew from there.
 

@@ -1,11 +1,24 @@
 -- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
 -- Tradekeeper: Professions/Enchanting.lua
--- Enchanting: mat list, runed rods, max-level mats, skill.
+-- Enchanting: skill line, tab, mat ranges, runed rods, max-level mats.
 
 local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
 setfenv(1, ns.env)
+
+AddProfession(333, {
+  name = "Enchanting",
+  icon = "Interface\\Icons\\Trade_Engraving",
+  order = 1,       -- tab position in the menu
+  formula = 8,     -- Recipe item subclass for its formulas
+  word = "formula",
+  what = "Dusts, essences, shards, runed rods and formulas.",
+  special = {
+    { "keepTopMats", "Keep max-level", "Illusion Dust, Eternal Essences, Brilliant Shards and Nexus Crystals always stay in your bags.", true },
+    { "bankOldRods", "Bank old rods", "Bank a runed rod once you own the next one up. Your best rod always stays.", true },
+  },
+})
 
 ------------------------------------------------------------------------
 -- Known mats: [itemID] = { min, max }  (fallback ranges, before a scan)
@@ -76,26 +89,6 @@ DEFAULT_BLACKLIST = {
 ------------------------------------------------------------------------
 ENCHANTING_LINE = 333
 
-function GetEnchantingSkill()
-  if GetProfessions and GetProfessionInfo then
-    local p1, p2 = GetProfessions()
-    for _, idx in pairs({ p1 or false, p2 or false }) do
-      if idx then
-        local _, _, rank, maxRank, _, _, skillLine = GetProfessionInfo(idx)
-        if skillLine == ENCHANTING_LINE then return rank, maxRank end
-      end
-    end
-  end
-  if GetNumSkillLines and GetSkillLineInfo then
-    local wanted = (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(7411))
-      or (GetSpellInfo and GetSpellInfo(7411)) or "Enchanting"
-    for i = 1, GetNumSkillLines() do
-      local name, header, _, rank, _, _, maxRank = GetSkillLineInfo(i)
-      if not header and name == wanted then return rank, maxRank end
-    end
-  end
-end
-
 -- highest rod tier you own (bags + bank if open), set before deciding
 
 function FindBestRod(includeBank)
@@ -114,4 +107,4 @@ function FindBestRod(includeBank)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Enchanting.lua"] = "3.0.0"
+ns.stamps["Professions/Enchanting.lua"] = "3.0.1"

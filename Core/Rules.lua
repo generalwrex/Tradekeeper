@@ -91,4 +91,4 @@ function Decide(id, skill)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Rules.lua"] = "3.0.0"
+ns.stamps["Core/Rules.lua"] = "3.0.1"

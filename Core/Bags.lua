@@ -193,5 +193,24 @@ function FreeIn(list)
   return free
 end
 
+-- How many of an item are in your bags
+function CountInBags(id)
+  local n = 0
+  for _, bag in ipairs(BagIDs()) do
+    for slot = 1, (GetNumSlots(bag) or 0) do
+      if GetItemIDAt(bag, slot) == id then n = n + SlotCount(bag, slot) end
+    end
+  end
+  return n
+end
+
+function AnyBagLocked()
+  for _, bag in ipairs(BagIDs()) do
+    for slot = 1, (GetNumSlots(bag) or 0) do
+      if GetItemIDAt(bag, slot) and IsLocked(bag, slot) then return true end
+    end
+  end
+end
+
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Bags.lua"] = "3.0.0"
+ns.stamps["Core/Bags.lua"] = "3.0.1"
