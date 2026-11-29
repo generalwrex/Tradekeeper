@@ -13,11 +13,11 @@ Part of the Keeper family, alongside [Scrollkeeper](https://github.com/generalwr
 - **Guild bank tab**: deposit outgrown/too-high mats into the open tab and restock from it, on click only.
 - **Safe to sell marks**: click-to-mark mode that works with bag addons, key bindings, and a tooltip note.
 - Reagent bag first, free slot reserve, stacking, bank bag choice, blacklist, Classic and Modern themes.
-- `/stk bug` error grabber for reports.
+- `/tk bug` error grabber for reports.
 
 ## Commands
 
-`/stk`, `/stk ledger`, `/stk why <item>`, `/stk keep <item> <n>`, `/stk sell [item]`, `/stk bug`, `/stk help all`.
+`/tk`, `/tk ledger`, `/tk why <item>`, `/tk keep <item> <n>`, `/tk sell [item]`, `/tk bug`, `/tk help all`.
 
 ## Releasing
 

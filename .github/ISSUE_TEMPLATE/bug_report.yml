@@ -9,12 +9,12 @@ body:
     attributes:
       value: |
         Thanks for helping fix Tradekeeper!
-        In game, type **`/stk bug`**, then copy the report (click the big box, **Ctrl+C**) and paste it below.
+        In game, type **`/tk bug`**, then copy the report (click the big box, **Ctrl+C**) and paste it below.
   - type: textarea
     id: report
     attributes:
-      label: Bug report from /stk bug
-      description: Paste what /stk bug gave you. It has your versions, settings and any errors Tradekeeper caught.
+      label: Bug report from /tk bug
+      description: Paste what /tk bug gave you. It has your versions, settings and any errors Tradekeeper caught.
       render: text
     validations:
       required: true

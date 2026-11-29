@@ -68,7 +68,7 @@ function BuildOptions()
     { "sellTooltip", "Show your \"safe to sell\" marks in tooltips" },
     { "sellButton", "Coin button in the menu (click items to mark safe to sell)" },
     { "bagClickMenu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu" },
-    { "showErrors", "Also mention errors in chat (always saved for /stk bug)" },
+    { "showErrors", "Also mention errors in chat (always saved for /tk bug)" },
     { "ledgerTooltip", "Show your characters' counts in item tooltips" },
     { "matchBankBg", "Menu uses the bank's background (off = plain dark)" },
     { "allProfTabs", "Show tabs for professions this character doesn't have" },
@@ -185,7 +185,7 @@ function BuildOptions()
       row.text:SetText(id and ("|cffff6060x|r  " .. ItemName(id)) or "")
       row:SetShown(id ~= nil)
     end
-    more:SetText(#ids > MAX_ROWS and ("...and " .. (#ids - MAX_ROWS) .. " more (/stk blacklist)") or
+    more:SetText(#ids > MAX_ROWS and ("...and " .. (#ids - MAX_ROWS) .. " more (/tk blacklist)") or
       (#ids == 0 and "Empty" or ""))
   end
   panel:HookScript("OnShow", function() Safely("settings blacklist", ns.RefreshBlacklist) end)
@@ -193,7 +193,7 @@ function BuildOptions()
   local help = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
   help:SetPoint("TOPLEFT", more, "BOTTOMLEFT", -6, -12)
   help:SetJustifyH("LEFT")
-  help:SetText("Per-item rules and skill ranges: type /stk help")
+  help:SetText("Per-item rules and skill ranges: type /tk help")
 
 
 end
@@ -204,4 +204,4 @@ function OpenOptions()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Options.lua"] = "3.0.7"
+ns.stamps["UI/Options.lua"] = "3.0.8"

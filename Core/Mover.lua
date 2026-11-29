@@ -27,7 +27,7 @@ function StopRun(reason)
     if run.stocked > 0 then parts[#parts + 1] = "topped up stock targets (" .. run.stocked .. " moves)" end
     local msg = #parts > 0 and (table.concat(parts, ", ") .. ".") or ""
     if moved and run.deposited > 0 and next(cdb.stashed) then
-      msg = msg .. " Bank All is holding some: Restore or /stk restore gets them back."
+      msg = msg .. " Bank All is holding some: Restore or /tk restore gets them back."
     end
     if reason then msg = msg .. (msg ~= "" and " " or "") .. reason end
     Print(msg)
@@ -271,4 +271,4 @@ end
 ns.Swap = Swap
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Mover.lua"] = "3.0.7"
+ns.stamps["Core/Mover.lua"] = "3.0.8"

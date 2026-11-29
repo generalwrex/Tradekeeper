@@ -29,4 +29,4 @@ AddProfession(164, {
 })
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Professions/Blacksmithing.lua"] = "3.0.7"
+ns.stamps["Professions/Blacksmithing.lua"] = "3.0.8"

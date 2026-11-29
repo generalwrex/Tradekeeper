@@ -87,7 +87,7 @@ DEFAULTS = {
   quiet = false,          -- hide the summary message
   allProfTabs = false,    -- menu shows tabs for professions you don't have too
   bankTools = false,      -- bank profession tools (Forever doesn't need them in your bags)
-  showErrors = false,     -- also mention errors in chat (always saved for /stk bug)
+  showErrors = false,     -- also mention errors in chat (always saved for /tk bug)
   overrides = {},         -- [itemID] = "bags" | "bank"
   blacklist = {},         -- [itemID] = true, never moved
   forSale = {},           -- [itemID] = true, you marked it safe to sell (just a note)
@@ -115,11 +115,11 @@ function Try(fn, ...)
 end
 ns.Try = Try
 
--- Run one of our own functions. If it breaks, save the error (for /stk bug)
+-- Run one of our own functions. If it breaks, save the error (for /tk bug)
 -- and tell the player once.
 shownErrors = {}
 
--- Save an error for /stk bug (and say so in chat only if that's turned on)
+-- Save an error for /tk bug (and say so in chat only if that's turned on)
 function RecordError(label, err)
   err = tostring(err)
   if TradekeeperDB then
@@ -130,12 +130,12 @@ function RecordError(label, err)
   end
   if TradekeeperDB and TradekeeperDB.showErrors and not shownErrors[err] then
     shownErrors[err] = true
-    Print("|cffff5555error in " .. tostring(label) .. ":|r " .. err .. " |cff999999(/stk bug to report)|r")
+    Print("|cffff5555error in " .. tostring(label) .. ":|r " .. err .. " |cff999999(/tk bug to report)|r")
   end
 end
 
 -- Run one of our own functions. Anything that breaks goes to our grabber
--- (/stk bug), not the game's error window: thrown errors via pcall, and
+-- (/tk bug), not the game's error window: thrown errors via pcall, and
 -- errors the game reports while our code runs via a borrowed error handler.
 local depth = 0
 function Safely(label, fn, ...)
@@ -155,4 +155,4 @@ end
 ns.Safely = Safely
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Init.lua"] = "3.0.7"
+ns.stamps["Core/Init.lua"] = "3.0.8"

@@ -1,6 +1,6 @@
 # Tradekeeper changelog
 
-## Unreleased: 3.0.7
+## Unreleased: 3.0.8
 
 First public version. It started as a little "bank my dust" addon for myself and grew from there.
 
@@ -17,4 +17,4 @@ First public version. It started as a little "bank my dust" addon for myself and
 - Camp objects (Mana Well, Camp Tent, Fish Bowl and the rest, every tier) and campfire kits are never moved
 - Setting: Bank profession tools (Forever doesn't need them in your bags), off by default
 - Mark items safe to sell (click-to-mark mode that works with bag addons)
-- Classic and Modern themes, blacklist, /stk bug
+- Classic and Modern themes, blacklist, /tk bug

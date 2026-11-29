@@ -451,7 +451,7 @@ function BuildPopout(parent)
   p.allBtn = all
   local restore = SmallButton(p, "Restore", half, function() Swap(true, false, true, { line = SelectedProf() }) end, function(t)
     t:AddLine("Restore")
-    t:AddLine("Take back out the " .. ProfName(SelectedProf()) .. " mats Bank All put in. /stk restore gets everything.", 1, 1, 1, true)
+    t:AddLine("Take back out the " .. ProfName(SelectedProf()) .. " mats Bank All put in. /tk restore gets everything.", 1, 1, 1, true)
     for id, n in pairs(cdb.stashed) do t:AddDoubleLine(ItemName(id), n, 1, 1, 1, 1, 1, 1) end
   end)
   restore:SetPoint("LEFT", all, "RIGHT", 6, 0)
@@ -675,4 +675,4 @@ end
 ns.UpdateButton = UpdateButton
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Menu.lua"] = "3.0.7"
+ns.stamps["UI/Menu.lua"] = "3.0.8"

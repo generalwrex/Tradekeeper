@@ -1,7 +1,7 @@
 -- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
 -- Tradekeeper: UI/Bug.lua
--- /stk bug: a copyable report for CurseForge comments.
+-- /tk bug: a copyable report for CurseForge comments.
 
 local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
@@ -108,4 +108,4 @@ function ShowBugReport()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Bug.lua"] = "3.0.7"
+ns.stamps["UI/Bug.lua"] = "3.0.8"

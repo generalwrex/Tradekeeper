@@ -63,7 +63,7 @@ function RefreshLedger()
       row.value:SetText(color .. have .. "|r / " .. target)
     end
   end
-  ledger.stockMore:SetText(#ids > STOCK_ROWS and ("+" .. (#ids - STOCK_ROWS) .. " more (/stk keep)") or
+  ledger.stockMore:SetText(#ids > STOCK_ROWS and ("+" .. (#ids - STOCK_ROWS) .. " more (/tk keep)") or
     (#ids == 0 and "|cff999999Drop an item on the box to keep a set amount in your bags.|r" or ""))
 
   -- Across characters
@@ -513,4 +513,4 @@ _G.BINDING_NAME_TRADEKEEPER_SELLMODE = "Start or stop marking items safe to sell
 _G.TradekeeperToggleSellMode = function() Safely("sell mode", function() SetSellMode(not sellMode) end) end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Ledger.lua"] = "3.0.7"
+ns.stamps["UI/Ledger.lua"] = "3.0.8"

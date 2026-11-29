@@ -26,12 +26,12 @@ Open each profession window once so Tradekeeper can read your recipes.
 
 ## Commands
 
-*   `/stk` sorts your mats at the bank, or opens settings anywhere else
-*   `/stk ledger` opens the Keeper's Ledger
-*   `/stk why <item>` tells you where an item goes and why
-*   `/stk bug` if something breaks, then paste it on GitHub
-*   `/stk help all` for the rest
+*   `/tk` sorts your mats at the bank, or opens settings anywhere else
+*   `/tk ledger` opens the Keeper's Ledger
+*   `/tk why <item>` tells you where an item goes and why
+*   `/tk bug` if something breaks, then paste it on GitHub
+*   `/tk help all` for the rest
 
 ## Found a bug?
 
-Type `/stk bug` in game and paste it in an issue on [GitHub](https://github.com/generalwrex/Tradekeeper/issues). Thanks!
+Type `/tk bug` in game and paste it in an issue on [GitHub](https://github.com/generalwrex/Tradekeeper/issues). Thanks!

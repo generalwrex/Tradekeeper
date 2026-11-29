@@ -1,7 +1,7 @@
 -- Tradekeeper by generalwrex. Created 2026-11-27.
 -- Read the LICENSE file before using any of this code.
 -- Tradekeeper: Core/Commands.lua
--- Chat commands (/stk).
+-- Chat commands (/tk).
 
 local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
@@ -37,22 +37,22 @@ function List()
   if not next(seen) then print("  none") end
 end
 
--- The everyday ones. Everything else is in the menu; /stk help all lists the rest.
+-- The everyday ones. Everything else is in the menu; /tk help all lists the rest.
 HELP = {
-  "|cffffd100/stk|r (or |cffffd100/tk|r)  swap mats (at the bank), or open settings",
-  "|cffffd100/stk all|r  bank every mat  -  |cffffd100/stk restore|r  take them back out",
-  "|cffffd100/stk why|r <item>  where an item goes and why",
-  "|cffffd100/stk ledger|r  stock targets and your mats across characters",
-  "|cffffd100/stk about|r  -  |cffffd100/stk bug|r  report a problem",
+  "|cffffd100/tk|r  swap mats (at the bank), or open settings",
+  "|cffffd100/tk all|r  bank every mat  -  |cffffd100/tk restore|r  take them back out",
+  "|cffffd100/tk why|r <item>  where an item goes and why",
+  "|cffffd100/tk ledger|r  stock targets and your mats across characters",
+  "|cffffd100/tk about|r  -  |cffffd100/tk bug|r  report a problem",
 }
 
 HELP_ALL = {
-  "|cffffd100Bank|r  /stk, /stk all, /stk restore, /stk list",
-  "|cffffd100Ledger|r  /stk ledger, /stk keep <item> <amount> (0 removes), /stk sell [item] (mark safe to sell; no item = click-to-mark mode)",
-  "|cffffd100Items|r  /stk why, bags, bank, clear <item>, /stk blacklist [add/remove <item>]",
-  "|cffffd100Setup|r  /stk options, /stk theme classic/modern, /stk free <n>, /stk bankbag <n>",
-  "|cffffd100Recipes|r  /stk open, /stk scan (with a profession window open), /stk mats <n>, /stk range <item> <min> <max>, /stk resetrange <item>",
-  "|cffffd100Help|r  /stk about, /stk bug, /stk where",
+  "|cffffd100Bank|r  /tk, /tk all, /tk restore, /tk list",
+  "|cffffd100Ledger|r  /tk ledger, /tk keep <item> <amount> (0 removes), /tk sell [item] (mark safe to sell; no item = click-to-mark mode)",
+  "|cffffd100Items|r  /tk why, bags, bank, clear <item>, /tk blacklist [add/remove <item>]",
+  "|cffffd100Setup|r  /tk options, /tk theme classic/modern, /tk free <n>, /tk bankbag <n>",
+  "|cffffd100Recipes|r  /tk open, /tk scan (with a profession window open), /tk mats <n>, /tk range <item> <min> <max>, /tk resetrange <item>",
+  "|cffffd100Help|r  /tk about, /tk bug, /tk where",
   "<item> = a shift-clicked link or an item ID",
 }
 
@@ -74,11 +74,11 @@ SlashCmdList.TRADEKEEPER = function(msg)
     SetSellMode(not sellMode)
   elseif cmd == "sell" then
     local id = ParseID(rest) or HoveredItem()
-    if not id then return Print("Usage: /stk sell <item>, or hover an item and use the key you set (Key Bindings > AddOns > Tradekeeper).") end
+    if not id then return Print("Usage: /tk sell <item>, or hover an item and use the key you set (Key Bindings > AddOns > Tradekeeper).") end
     ToggleForSale(id)
   elseif cmd == "keep" then
     local id = ParseID(rest)
-    if not id then return Print("Usage: /stk keep <item> <amount>  (0 removes it)") end
+    if not id then return Print("Usage: /tk keep <item> <amount>  (0 removes it)") end
     local n
     if rest:find("item:") then
       n = tonumber(rest:match("|r%s*(%d+)%s*$") or rest:match("%]%s*(%d+)%s*$"))
@@ -107,7 +107,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
   elseif cmd == "theme" then
     local t = (rest or ""):lower()
     if t ~= "classic" and t ~= "modern" then
-      return Print("Theme is " .. (db.theme or "classic") .. ". Usage: /stk theme classic|modern")
+      return Print("Theme is " .. (db.theme or "classic") .. ". Usage: /tk theme classic|modern")
     end
     db.theme = t
     ApplyTheme()
@@ -134,13 +134,13 @@ SlashCmdList.TRADEKEEPER = function(msg)
       local t = {}
       for i in pairs(db.bankBags) do t[#t + 1] = i end
       table.sort(t)
-      return Print("Depositing into bank bags: " .. (#t > 0 and table.concat(t, ", ") or "any") .. ". Usage: /stk bankbag <n>")
+      return Print("Depositing into bank bags: " .. (#t > 0 and table.concat(t, ", ") or "any") .. ". Usage: /tk bankbag <n>")
     end
     db.bankBags[n] = not db.bankBags[n] or nil
     Print("Bank bag " .. n .. (db.bankBags[n] and " will be used for mats." or " removed."))
   elseif cmd == "free" then
     local n = tonumber(rest)
-    if not n then return Print("Keeping " .. db.keepFree .. " normal bag slots free. Usage: /stk free <n>") end
+    if not n then return Print("Keeping " .. db.keepFree .. " normal bag slots free. Usage: /tk free <n>") end
     db.keepFree = math.max(0, math.min(40, math.floor(n)))
     Print("Will keep " .. db.keepFree .. " normal bag slots free.")
   elseif cmd == "why" then
@@ -181,7 +181,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     end
     local remove = sub == "remove" or sub == "del"
     local id = ParseID(cmd == "ignore" and rest or ((sub == "add" or remove) and arg or rest))
-    if not id then return Print("Usage: /stk blacklist add|remove <item>") end
+    if not id then return Print("Usage: /tk blacklist add|remove <item>") end
     if remove then
       db.blacklist[id] = nil
       Print(ItemName(id) .. " removed from the blacklist.")
@@ -201,7 +201,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     local mn, mx = rest:match("(%d+)%s+(%d+)%s*$")
     mn, mx = tonumber(mn), tonumber(mx)
     if not id or not mn or not mx or mn >= mx then
-      return Print("Usage: /stk range <item> <min> <max>")
+      return Print("Usage: /tk range <item> <min> <max>")
     end
     db.ranges[id] = { mn, mx }
     Print(string.format("%s: usable from %d, outgrown at %d.", ItemName(id), mn, mx))
@@ -213,15 +213,15 @@ SlashCmdList.TRADEKEEPER = function(msg)
     Print(ItemName(id) .. ": " .. (r and string.format("back to %d-%d.", r[1], r[2]) or "removed."))
   else
     local all = cmd == "help" and (rest or ""):lower() == "all"
-    Print(all and "All commands:" or "Commands (|cffffd100/stk help all|r for the rest):")
+    Print(all and "All commands:" or "Commands (|cffffd100/tk help all|r for the rest):")
     for _, line in ipairs(all and HELP_ALL or HELP) do print("  " .. line) end
   end
 end
 
 do
   local rawSlash = SlashCmdList.TRADEKEEPER
-  SlashCmdList.TRADEKEEPER = function(msg) Safely("/stk " .. tostring(msg or ""), rawSlash, msg) end
+  SlashCmdList.TRADEKEEPER = function(msg) Safely("/tk " .. tostring(msg or ""), rawSlash, msg) end
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Commands.lua"] = "3.0.7"
+ns.stamps["Core/Commands.lua"] = "3.0.8"
