@@ -1,3 +1,5 @@
+# Tradekeeper by generalwrex. Created 2026-11-28.
+# Read the LICENSE file before using any of this code.
 ## Interface: 16001
 ## Title: Tradekeeper
 ## Notes: Keeps your crafting mats sorted: what your recipes use comes to your bags, outgrown and too-high mats go to the bank.
