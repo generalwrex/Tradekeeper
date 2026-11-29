@@ -57,8 +57,7 @@ HELP_ALL = {
 }
 
 _G.SLASH_TRADEKEEPER1 = "/tk"
-_G.SLASH_TRADEKEEPER2 = "/stk"
-_G.SLASH_TRADEKEEPER3 = "/tradekeeper"
+_G.SLASH_TRADEKEEPER2 = "/tradekeeper"
 SlashCmdList.TRADEKEEPER = function(msg)
   msg = msg or ""
   local cmd, rest = msg:match("^%s*(%S*)%s*(.-)%s*$")
