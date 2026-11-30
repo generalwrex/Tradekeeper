@@ -136,8 +136,13 @@ end
 -- opts.special: may use reagent/enchanting bags; opts.normal: may use normal bags;
 -- opts.reserve: keep at least this many normal slots free. Returns bag, slot, room (room set = partial stack)
 function FindDest(id, list, opts, srcBag, srcSlot)
-  -- deposits follow your bank layout when you have one
+  -- moves follow your layout when you have one
   if opts.layout and LayoutOn and LayoutOn() then return LayoutDest(id, list, opts, srcBag, srcSlot) end
+  return FindDestPlain(id, list, opts, srcBag, srcSlot)
+end
+
+-- The usual pick. skip(bag, slot): slots it may not use (the layout's areas and pins).
+function FindDestPlain(id, list, opts, srcBag, srcSlot, skip)
   local maxStack = MaxStack(id)
   local order = { reagent = 1, special = 2, normal = 3 }
   local bags = {}
@@ -154,7 +159,8 @@ function FindDest(id, list, opts, srcBag, srcSlot)
   -- 1) top up a partial stack (uses no new slot)
   for _, b in ipairs(bags) do
     for slot = 1, (GetNumSlots(b.bag) or 0) do
-      if not (b.bag == srcBag and slot == srcSlot) and GetItemIDAt(b.bag, slot) == id and not IsLocked(b.bag, slot) then
+      if not (b.bag == srcBag and slot == srcSlot) and GetItemIDAt(b.bag, slot) == id and not IsLocked(b.bag, slot)
+        and not (skip and skip(b.bag, slot)) then
         local room = maxStack - SlotCount(b.bag, slot)
         if room > 0 then return b.bag, slot, room end
       end
@@ -165,7 +171,7 @@ function FindDest(id, list, opts, srcBag, srcSlot)
   for _, b in ipairs(bags) do
     if b.kind ~= "normal" or normalFree > (opts.reserve or 0) then
       for slot = 1, (GetNumSlots(b.bag) or 0) do
-        if not GetItemIDAt(b.bag, slot) and not IsLocked(b.bag, slot) then return b.bag, slot end
+        if not GetItemIDAt(b.bag, slot) and not IsLocked(b.bag, slot) and not (skip and skip(b.bag, slot)) then return b.bag, slot end
       end
     end
   end

@@ -25,7 +25,7 @@ function StopRun(reason)
     if run.tidied > 0 then parts[#parts + 1] = "moved " .. run.tidied .. " into your reagent bag" end
     if run.stacked > 0 then parts[#parts + 1] = "stacked " .. run.stacked end
     if run.stocked > 0 then parts[#parts + 1] = "topped up stock targets (" .. run.stocked .. " moves)" end
-    if run.arranged > 0 then parts[#parts + 1] = "rearranged " .. run.arranged .. " in the bank" end
+    if run.arranged > 0 then parts[#parts + 1] = "put " .. run.arranged .. " where your layout says" end
     local msg = #parts > 0 and (table.concat(parts, ", ") .. ".") or ""
     if moved and run.deposited > 0 and next(cdb.stashed) then
       msg = msg .. " Bank All is holding some: Restore or /tk restore gets them back."
@@ -64,7 +64,8 @@ function FindMove(job)
         local id = GetItemIDAt(bag, slot)
         if id and IsMat(id) and InScope(id) then
           local key = bag .. ":" .. slot .. ":" .. id
-          if not run.skip[key] and Decide(id, run.skill) == job.dest then
+          if not run.skip[key] and Decide(id, run.skill) == job.dest
+            and not (job.onlyNormal and AtHome and AtHome(id, bag, slot)) then
             if IsLocked(bag, slot) then return "wait" end
             local dBag, dSlot, room = FindDest(id, job.to, job.opts, bag, slot)
             if dBag then return bag, slot, key, dBag, dSlot, room, id end
@@ -79,16 +80,16 @@ end
 
 function Step()
   if not run then return end
-  if not bankOpen then return StopRun("Bank closed early.") end
-  if run.moves >= 400 then return StopRun("Stopped after 400 moves.") end
-
-  -- Tidy bank: only the rearranging
+  -- Tidy: only the rearranging (your bags anywhere, the bank too when it's open)
   if run.layoutOnly then
+    if run.moves >= 400 then return StopRun("Stopped after 400 moves.") end
     local res = RearrangeStep(true)
     if res == "wait" then return end
     if res then run.moves = run.moves + 1; run.arranged = run.arranged + 1; return end
     return StopRun()
   end
+  if not bankOpen then return StopRun("Bank closed early.") end
+  if run.moves >= 400 then return StopRun("Stopped after 400 moves.") end
 
   local bags, bank = BagIDs(), BankIDs()
   local special = db.useReagentBag
@@ -98,11 +99,11 @@ function Step()
       opts = { special = true, normal = true, keepOrder = next(db.bankBags) ~= nil, layout = true } },
     { from = bank, to = bags, dest = "bags", count = "withdrawn",
       full = "No room left in your bags (check the bag space settings).",
-      opts = { special = special, normal = db.useNormalBags or not special, reserve = db.keepFree } },
+      opts = { special = special, normal = db.useNormalBags or not special, reserve = db.keepFree, layout = true } },
   }
   if db.tidyBags and special then
     jobs[#jobs + 1] = { from = bags, to = bags, dest = "bags", count = "tidied", onlyNormal = true,
-      opts = { special = true, normal = false } }
+      opts = { special = true, normal = false, layout = true } }
   end
   -- First: stock targets (top bags up to the target, bank the extra).
   -- A one-profession run leaves them alone; a restock run does only this.
@@ -173,7 +174,7 @@ function StockStep()
         opts = { special = true, normal = true, layout = true }
       elseif have < target then
         from, to, want = AllBankIDs(), BagIDs(), target - have
-        opts = { special = db.useReagentBag, normal = true, reserve = db.keepFree }
+        opts = { special = db.useReagentBag, normal = true, reserve = db.keepFree, layout = true }
       end
       if from then
         for _, bag in ipairs(from) do
@@ -209,6 +210,15 @@ function StackStep()
           if IsLocked(bag, slot) then return "wait" end
           local f = first[id]
           if f then
+            -- the stack in its painted area (or pin) is the one that gets topped up
+            if AtHome and AtHome(id, bag, slot) and not AtHome(id, f[1], f[2]) then
+              local fCount = SlotCount(f[1], f[2])
+              local room = max - count
+              if room > 0 then
+                MoveItem(f[1], f[2], bag, slot, room < fCount and room or nil)
+                return true
+              end
+            end
             local room = max - SlotCount(f[1], f[2])
             if room > 0 then
               MoveItem(bag, slot, f[1], f[2], room < count and room or nil)
@@ -226,6 +236,14 @@ end
 -- opts.line: only that profession's mats. opts.stockOnly: only stock targets.
 function Swap(manual, all, restore, opts)
   opts = opts or {}
+  if opts.layoutOnly and not bankOpen and not InCombatLockdown() then
+    if run then return end
+    run = { moves = 0, deposited = 0, withdrawn = 0, tidied = 0, stacked = 0, stocked = 0, arranged = 0, skip = {}, tries = 0, layoutOnly = true }
+    ticker = C_Timer.NewTicker(0.15, function()
+      if not Safely("moving items", Step) then StopRun("Stopped after an error.") end
+    end)
+    return
+  end
   if not bankOpen then
     if manual then Print("Open your bank first.") end
     return

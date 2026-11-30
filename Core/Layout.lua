@@ -1,10 +1,10 @@
 -- Tradekeeper by generalwrex. Created 2026-11-30.
 -- Read the LICENSE file before using any of this code.
 -- Tradekeeper: Core/Layout.lua
--- Bank layout: you paint areas of your bank (any bags, as many areas as you like) and say
--- what goes in each (a profession's mats, a list of items, or nothing: keep it clear).
--- Pins put one item in one exact slot. Deposits follow the layout; "Rearrange" also moves
--- what's already in the bank to where it belongs.
+-- Layout: you paint areas of your bank and your own bags (any bags, as many areas as you
+-- like) and say what goes in each (a profession's mats, a list of items, or nothing: keep it
+-- clear). Pins put an item in one exact slot. Deposits and withdrawals follow the layout;
+-- "Rearrange" also moves what's already there to where it belongs.
 
 local ADDON, ns = ...
 ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
@@ -13,9 +13,11 @@ setfenv(1, ns.env)
 -- Per character (each bank is different), kept with the character's other settings:
 --   layout = { on, rearrange, full = "free" | "keep",
 --              zones = { { id, name, line, items = { [itemID] = true }, color } },
---              slots = { ["tab:slot"] = zoneID },   -- tab = bank bag index, 1 = the bank itself
---              pins  = { [itemID] = "tab:slot" },
---              cols  = { [tab] = columns shown in the painter } }
+--              slots = { ["place:slot"] = zoneID },
+--              pins  = { ["place:slot"] = itemID },
+--              cols  = { [place] = columns shown in the painter } }
+-- A place is a bank bag (1 = the bank itself, 2 = its first bag...) or one of your own bags
+-- ("b0" = backpack, "b1".."b4", "b5" = reagent bag on Forever).
 -- How good a slot is for an item (higher wins; a move only ever goes to a better slot):
 RANK_PIN, RANK_LISTED, RANK_PROF, RANK_FREE, RANK_WRONG = 4, 3, 2, 1, 0
 
@@ -34,28 +36,59 @@ function Layout(key)
   end
   l.zones, l.slots, l.pins, l.cols = l.zones or {}, l.slots or {}, l.pins or {}, l.cols or {}
   l.nextId = l.nextId or 1
+  -- the first test copies kept pins the other way round ([itemID] = "place:slot")
+  local old = {}
+  for k, v in pairs(l.pins) do
+    if type(k) == "number" and type(v) == "string" then old[k] = v end
+  end
+  for k, v in pairs(old) do l.pins[k] = nil; l.pins[v] = k end
   return l
 end
 
--- Is the layout in charge of where deposits go?
+-- Is the layout in charge of where things go?
 function LayoutOn()
   local l = Layout()
   return l.on and (next(l.slots) ~= nil or next(l.pins) ~= nil)
 end
 
-function SlotKey(tab, slot) return tab .. ":" .. slot end
+function SlotKey(place, slot) return place .. ":" .. slot end
 function SplitKey(key)
-  local tab, slot = key:match("^(%d+):(%d+)$")
-  return tonumber(tab), tonumber(slot)
+  local place, slot = key:match("^(b?%d+):(%d+)$")
+  if not place then return end
+  return tonumber(place) or place, tonumber(slot)
 end
 
--- Bank bag index (1 = the bank) <-> container ID
-function TabOf(bag)
+function IsBankPlace(place) return type(place) == "number" end
+
+-- Container ID <-> place
+function PlaceOf(bag)
   for i, b in ipairs(AllBankIDs()) do if b == bag then return i end end
+  for _, b in ipairs(BagIDs()) do if b == bag then return "b" .. bag end end
 end
-function BagOfTab(tab) return AllBankIDs()[tab] end
+TabOf = PlaceOf
+function BagOfPlace(place)
+  if IsBankPlace(place) then return AllBankIDs()[place] end
+  return tonumber(tostring(place):match("^b(%d+)$"))
+end
+BagOfTab = BagOfPlace
 
-function TabName(tab) return tab == 1 and "Bank" or ("Bag " .. (tab - 1)) end
+function PlaceName(place)
+  if IsBankPlace(place) then return place == 1 and "Bank" or ("Bank bag " .. (place - 1)) end
+  local bag = BagOfPlace(place)
+  if bag == 0 then return "Backpack" end
+  if REAGENT_BAG and bag == REAGENT_BAG then return "Reagent bag" end
+  return "Bag " .. tostring(bag)
+end
+TabName = PlaceName
+
+-- Short name for the painter's buttons
+function PlaceShort(place)
+  if IsBankPlace(place) then return place == 1 and "Bank" or ("Bag" .. (place - 1)) end
+  local bag = BagOfPlace(place)
+  if bag == 0 then return "Pack" end
+  if REAGENT_BAG and bag == REAGENT_BAG then return "Reag" end
+  return "Bag" .. tostring(bag)
+end
 
 function ZoneByID(id)
   for _, z in ipairs(Layout().zones) do if z.id == id then return z end end
@@ -99,22 +132,16 @@ function ZoneSize(id)
 end
 
 -- Paint (or clear, with zoneID nil) one slot
-function PaintSlot(tab, slot, zoneID)
-  Layout().slots[SlotKey(tab, slot)] = zoneID
+function PaintSlot(place, slot, zoneID)
+  Layout().slots[SlotKey(place, slot)] = zoneID
 end
 
--- Pin an item to a slot (nil slot: unpin). One item per slot, one slot per item.
-function PinItem(id, tab, slot)
-  local pins = Layout().pins
-  if not tab then pins[id] = nil return end
-  local key = SlotKey(tab, slot)
-  for other, k in pairs(pins) do if k == key then pins[other] = nil end end
-  pins[id] = key
+-- Pin an item to a slot. An item can have pins in your bags and in the bank (or several).
+function PinItem(id, place, slot)
+  Layout().pins[SlotKey(place, slot)] = id
 end
-
-function PinnedAt(key)
-  for id, k in pairs(Layout().pins) do if k == key then return id end end
-end
+function UnpinSlot(key) Layout().pins[key] = nil end
+function PinnedAt(key) return Layout().pins[key] end
 
 -- Does this area want the item? RANK_LISTED (on its list), RANK_PROF (its profession uses it) or nil
 function ZoneWants(z, id)
@@ -124,18 +151,27 @@ function ZoneWants(z, id)
   end
 end
 
--- The item has a home: a pin or an area that wants it
-function HasHome(id)
+-- The item has a home (a pin, or an area that wants it). side: "bank" or "bags" for only
+-- homes on that side, nil for anywhere.
+function HasHome(id, side)
   local l = Layout()
-  if l.pins[id] then return true end
-  for _, z in ipairs(l.zones) do if ZoneWants(z, id) then return true end end
+  local function OnSide(key)
+    if not side then return true end
+    local place = SplitKey(key)
+    return place ~= nil and (IsBankPlace(place) == (side == "bank"))
+  end
+  for key, pid in pairs(l.pins) do if pid == id and OnSide(key) then return true end end
+  local wants = {}
+  for _, z in ipairs(l.zones) do if ZoneWants(z, id) then wants[z.id] = true end end
+  if not next(wants) then return false end
+  for key, zid in pairs(l.slots) do if wants[zid] and OnSide(key) then return true end end
   return false
 end
 
 -- How good a slot is for an item
 function SlotRank(id, key)
   local l = Layout()
-  local pinned = PinnedAt(key)
+  local pinned = l.pins[key]
   if pinned then return pinned == id and RANK_PIN or RANK_WRONG end
   local zid = l.slots[key]
   if not zid then return RANK_FREE end
@@ -144,33 +180,35 @@ function SlotRank(id, key)
   return ZoneWants(z, id) or RANK_WRONG
 end
 
--- Picks a bank slot for `id` by the layout: the best rank first (a partial stack before an
--- empty slot at the same rank). Painted areas work in any bank bag; free slots only come
--- from `list` (your picked bank bags). minRank: only slots at least this good.
+-- Picks a slot for `id` by the layout, in the bank or in your bags (whichever `list` is):
+-- pins and areas first (a partial stack before an empty slot at the same rank; areas work in
+-- any bag on that side), then a free slot the usual way, only from `list`.
+-- minRank: only slots at least this good.
 function LayoutDest(id, list, opts, srcBag, srcSlot, minRank)
   local l = Layout()
+  local first = list[1] and PlaceOf(list[1])
+  local side = (first ~= nil and IsBankPlace(first)) and "bank" or "bags"
   local floor = minRank or RANK_FREE
-  if not minRank and l.full == "keep" and HasHome(id) then floor = RANK_PROF end
+  if not minRank and l.full == "keep" and HasHome(id, side) then floor = RANK_PROF end
   local maxStack = MaxStack(id)
-  local inList = {}
-  for _, bag in ipairs(list) do inList[bag] = true end
-  local all = AllBankIDs()
-  for rank = RANK_PIN, floor, -1 do
-    local bags = rank == RANK_FREE and list or all
+  local all = side == "bank" and AllBankIDs() or BagIDs()
+  local normalFree = opts.reserve and NormalFree(list) or nil
+  for rank = RANK_PIN, math.max(floor, RANK_PROF), -1 do
     -- 1) top up a partial stack at this rank, 2) an empty slot at this rank
     for pass = 1, 2 do
-      for _, bag in ipairs(bags) do
+      for _, bag in ipairs(all) do
         local kind = BagKind(bag)
         local allowed = (kind == "normal" and opts.normal ~= false) or (kind ~= "normal" and opts.special ~= false)
-        local tab = TabOf(bag)
-        if tab and allowed and Fits(id, bag, kind) and (rank ~= RANK_FREE or inList[bag]) then
+        if pass == 2 and kind == "normal" and normalFree and normalFree <= opts.reserve then allowed = false end
+        local place = PlaceOf(bag)
+        if place and allowed and Fits(id, bag, kind) then
           for slot = 1, (GetNumSlots(bag) or 0) do
             if not (bag == srcBag and slot == srcSlot) and not IsLocked(bag, slot) then
               local here = GetItemIDAt(bag, slot)
               local fits
               if pass == 1 then fits = here == id and (maxStack - SlotCount(bag, slot)) > 0
               else fits = not here end
-              if fits and SlotRank(id, SlotKey(tab, slot)) == rank then
+              if fits and SlotRank(id, SlotKey(place, slot)) == rank then
                 if pass == 1 then return bag, slot, maxStack - SlotCount(bag, slot) end
                 return bag, slot
               end
@@ -180,33 +218,49 @@ function LayoutDest(id, list, opts, srcBag, srcSlot, minRank)
       end
     end
   end
+  if floor > RANK_FREE then return end
+  -- a free slot (no area or pin owns it), picked the usual way
+  return FindDestPlain(id, list, opts, srcBag, srcSlot, function(bag, slot)
+    local place = PlaceOf(bag)
+    return place ~= nil and SlotRank(id, SlotKey(place, slot)) ~= RANK_FREE
+  end)
 end
 
--- One rearranging move inside the bank: something in a worse spot than it could be moves to
--- a better one (its pin, its area, or out of an area it doesn't belong in). Only ever moves
--- an item to a strictly better slot, so it always finishes.
+-- Is this slot already where the layout wants the item? (so other steps leave it alone)
+function AtHome(id, bag, slot)
+  if not LayoutOn() then return false end
+  local place = PlaceOf(bag)
+  return place ~= nil and SlotRank(id, SlotKey(place, slot)) >= RANK_PROF
+end
+
+-- One rearranging move: something in a worse spot than it could be moves to a better one on
+-- the same side (its pin, its area, or out of an area it doesn't belong in). Your bags always,
+-- the bank when it's open. Only ever moves an item to a strictly better slot, so it finishes.
 -- Returns true if it moved, "wait" if items are still locked.
 function RearrangeStep(force)
   local l = Layout()
   if not (l.on and (l.rearrange or force)) then return end
   run.layoutTries = run.layoutTries or {}
-  local free = DepositBankIDs()
-  for _, bag in ipairs(AllBankIDs()) do
-    local tab = TabOf(bag)
-    for slot = 1, (GetNumSlots(bag) or 0) do
-      local id = GetItemIDAt(bag, slot)
-      local key = tab and SlotKey(tab, slot)
-      if id and key and (run.layoutTries[key] or 0) < 3 then
-        local rank = SlotRank(id, key)
-        -- only mats and items with a home get pulled in; anything sitting in a painted
-        -- area it doesn't belong to gets moved out
-        if rank < RANK_PIN and (rank == RANK_WRONG or (rank < RANK_LISTED and HasHome(id))) then
-          local dBag, dSlot, room = LayoutDest(id, free, { normal = true, special = true }, bag, slot, rank + 1)
-          if dBag then
-            if IsLocked(bag, slot) then return "wait" end
-            run.layoutTries[key] = (run.layoutTries[key] or 0) + 1
-            MoveItem(bag, slot, dBag, dSlot, room)
-            return true
+  local sides = { { list = BagIDs(), free = BagIDs(), name = "bags" } }
+  if bankOpen then sides[2] = { list = AllBankIDs(), free = DepositBankIDs(), name = "bank" } end
+  for _, side in ipairs(sides) do
+    for _, bag in ipairs(side.list) do
+      local place = PlaceOf(bag)
+      for slot = 1, (GetNumSlots(bag) or 0) do
+        local id = GetItemIDAt(bag, slot)
+        local key = place and SlotKey(place, slot)
+        if id and key and (run.layoutTries[key] or 0) < 3 then
+          local rank = SlotRank(id, key)
+          -- items with a home on this side get pulled in; anything sitting in a painted
+          -- area it doesn't belong to gets moved out
+          if rank < RANK_PIN and (rank == RANK_WRONG or (rank < RANK_LISTED and HasHome(id, side.name))) then
+            local dBag, dSlot, room = LayoutDest(id, side.free, { normal = true, special = true }, bag, slot, rank + 1)
+            if dBag then
+              if IsLocked(bag, slot) then return "wait" end
+              run.layoutTries[key] = (run.layoutTries[key] or 0) + 1
+              MoveItem(bag, slot, dBag, dSlot, room)
+              return true
+            end
           end
         end
       end
@@ -226,11 +280,12 @@ function SnapshotBankSlots()
   end
 end
 
--- Columns the painter shows for a bank bag (you can change it to match your bank window)
-function LayoutColumns(tab)
+-- Columns the painter shows (you can change it to match your bank window or bag addon)
+function LayoutColumns(place)
   local l = Layout()
-  if l.cols[tab] then return l.cols[tab] end
-  local n = (db.bankSizes and db.bankSizes[tab]) or 0
+  if l.cols[place] then return l.cols[place] end
+  if not IsBankPlace(place) then return 4 end
+  local n = (db.bankSizes and db.bankSizes[place]) or 0
   if n >= 98 then return 14 elseif n >= 48 then return 12 elseif n >= 28 then return 7 end
   return 4
 end
@@ -240,7 +295,7 @@ function CopyLayout(fromKey)
   local src = db.charSettings and db.charSettings[fromKey] and db.charSettings[fromKey].layout
   if not src then return false end
   MySettings().layout = CopyDeep(src)
-  Print(("Copied %s's bank layout."):format((fromKey:gsub("%-[^%-]*$", ""))))
+  Print(("Copied %s's layout."):format((fromKey:gsub("%-[^%-]*$", ""))))
   return true
 end
 
@@ -256,19 +311,20 @@ function OtherCharsWithLayout()
   return list
 end
 
--- Tidy the bank now: only the rearranging part of a sort
+-- Tidy now: only the rearranging part of a sort. Your bags anywhere, the bank too when open.
 function TidyBank(manual)
-  if not bankOpen then
-    if manual then Print("Open your bank first.") end
+  if not LayoutOn() then
+    if manual then Print("Turn your layout on first (/tk layout).") end
     return
   end
-  if not LayoutOn() then
-    if manual then Print("Turn your bank layout on first (/tk layout).") end
+  if InCombatLockdown() then
+    if manual then Print("Can't move items in combat.") end
     return
   end
   if run then return end
   Swap(manual, false, false, { layoutOnly = true })
 end
+Tidy = TidyBank
 
 ns.stamps = ns.stamps or {}
 ns.stamps["Core/Layout.lua"] = "3.0.10"

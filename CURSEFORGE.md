@@ -11,7 +11,7 @@ It works for every profession: Enchanting, Tailoring, Leatherworking, Blacksmith
 *   **Only your professions show up.** The menu has tabs just for what your character knows, Cooking, First Aid and Fishing included (there's a setting to show them all)
 *   **Camping ready.** Blueprints count as recipe items, your campfire wood (Simple Wood, Star Wood, Thick Logs) stays in your bags, and camp objects like the Mana Well, Camp Tent or Fish Bowl are never moved
 *   **Tools can go in the bank.** Forever doesn't need them in your bags, so there's a setting to bank them (off by default)
-*   **Bank layout.** Paint where things go in your bank: areas for each profession (as many as you want, in any bank bags), areas for a list of items, areas kept clear for your own stuff, and pins that keep one item in one exact slot. It can also rearrange what's already in there
+*   **Layout for your bank and bags.** Paint where things go: areas for each profession (as many as you want, in any bags or bank bags), areas for a list of items, areas kept clear for your own stuff, and pins that keep one item in one exact slot. It can also rearrange what's already in there
 *   **Get Mats** button on recipes: type how many you want to make and it pulls the reagents out of your bank (or the guild bank tab you have open)
 *   **Stock targets** in the Keeper's Ledger: "always keep 20 Strange Dust in my bags" and it tops you up every bank visit
 *   **Keeper's Ledger:** your mats across all your characters, with a fuzzy search. Item tooltips show who has what
@@ -33,7 +33,7 @@ Open each profession window once so Tradekeeper can read your recipes.
 
 *   `/tk` sorts your mats at the bank, or opens the menu anywhere else (on the profession you picked last)
 *   `/tk ledger` opens the Keeper's Ledger
-*   `/tk layout` opens the bank layout, `/tk tidy` puts your bank in order
+*   `/tk layout` opens the layout, `/tk tidy` puts your bags (and bank, when it's open) in order
 *   `/tk why <item>` tells you where an item goes and why
 *   `/tk bug` if something breaks, then paste it on GitHub
 *   `/tk help all` for the rest

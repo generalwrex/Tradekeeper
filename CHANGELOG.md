@@ -10,8 +10,8 @@ First public version. It started as a little "bank my dust" addon for myself and
 - Gathering professions too: Mining, Herbalism, Skinning and Fishing have their own tabs (they have recipes on Forever)
 - The menu only shows tabs for professions your character has, secondary skills included: Cooking, First Aid, Fishing. A setting shows them all, so you can look at the others (just looking, nothing changes)
 - Get Mats on profession windows, with arrows on the count
-- Bank layout (/tk layout or the Layout button in the menu): paint where things go in your bank. As many areas as you want, in any bank bags, each for a profession's mats, a list of items, or nothing (keeps it clear for your own stuff). Pin an item to one exact slot. Brushes for a slot, a row, a column or a whole bag
-- Bank layout options: rearrange what's already in the bank, what happens when an area is full, Tidy bank now, copy a layout from another character
+- Layout (/tk layout or the Layout button in the menu): paint where things go in your bank and your own bags. As many areas as you want, in any bags, each for a profession's mats, a list of items, or nothing (keeps it clear for your own stuff). Pin an item to one exact slot. Brushes for a slot, a row, a column or a whole bag
+- Layout options: rearrange what's already there on every sort, what happens when an area is full, Tidy now (works on your bags away from the bank too), copy a layout from another character
 - Keeper's Ledger: stock targets, your mats across characters, fuzzy search
 - Tradekeeper tabs on the bank, profession windows and guild bank
 - Guild bank: deposit outgrown and too-high mats into the open tab, restock from it

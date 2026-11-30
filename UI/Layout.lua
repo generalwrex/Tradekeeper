@@ -1,7 +1,7 @@
 -- Tradekeeper by generalwrex. Created 2026-11-30.
 -- Read the LICENSE file before using any of this code.
 -- Tradekeeper: UI/Layout.lua
--- The Bank Layout window: paint areas on a map of your bank bags, give each one a
+-- The Layout window: paint areas on a map of your bags and bank bags, give each one a
 -- profession or a list of items, pin items to exact slots.
 
 local ADDON, ns = ...
@@ -10,12 +10,12 @@ setfenv(1, ns.env)
 
 local W, H = 640, 520
 local LEFT_W = 196
-local GRID_X, GRID_Y, GRID_W, GRID_H = 228, -118, 392, 236
+local GRID_X, GRID_Y, GRID_W, GRID_H = 228, -132, 392, 222
 local ZONE_ROWS = 9
 local CELL_MAX = 30
 
 local layoutWindow
-local selectedTab, selectedZone, brush = 1, nil, "slot"
+local selectedTab, selectedZone, brush = "b0", nil, "slot"
 local dragging -- "paint" | "erase" while a mouse button is held over the grid
 
 local function ItemIcon(id)
@@ -23,28 +23,33 @@ local function ItemIcon(id)
     or (GetItemIcon and GetItemIcon(id)) or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
--- Bank bags you have (sizes seen at the bank; the first two until then)
-local function Tabs()
-  local list, sizes = {}, db.bankSizes or {}
-  if next(sizes) then
-    for i = 1, 12 do if (sizes[i] or 0) > 0 then list[#list + 1] = i end end
-  else
-    list = { 1, 2 }
+-- Your bags (the ones you have on) and the bank bags (sizes seen at the bank; the first two until then)
+local function Places()
+  local bags, bank, sizes = {}, {}, db.bankSizes or {}
+  for _, bag in ipairs(BagIDs()) do
+    if (GetNumSlots(bag) or 0) > 0 then bags[#bags + 1] = "b" .. bag end
   end
-  return list
+  if next(sizes) then
+    for i = 1, 12 do if (sizes[i] or 0) > 0 then bank[#bank + 1] = i end end
+  else
+    bank = { 1, 2 }
+  end
+  return bags, bank
 end
 
-local function TabSize(tab)
-  local snap = cdb.bankSlots and cdb.bankSlots[tab]
-  return (db.bankSizes and db.bankSizes[tab]) or (snap and snap.n) or (tab == 1 and 48 or 8)
+local function TabSize(place)
+  if not IsBankPlace(place) then return GetNumSlots(BagOfPlace(place)) or 0 end
+  local snap = cdb.bankSlots and cdb.bankSlots[place]
+  return (db.bankSizes and db.bankSizes[place]) or (snap and snap.n) or (place == 1 and 48 or 8)
 end
 
-local function SnapItem(tab, slot)
-  if bankOpen then
-    local bag = BagOfTab(tab)
+-- What's in a slot: your bags always live, the bank live when open (else as last seen)
+local function SnapItem(place, slot)
+  if not IsBankPlace(place) or bankOpen then
+    local bag = BagOfPlace(place)
     if bag then return GetItemIDAt(bag, slot) end
   end
-  local snap = cdb.bankSlots and cdb.bankSlots[tab]
+  local snap = cdb.bankSlots and cdb.bankSlots[place]
   return snap and snap[slot]
 end
 
@@ -72,8 +77,7 @@ local function Apply(tab, slot, how)
   if brush == "pin" then
     local key = SlotKey(tab, slot)
     if how == "erase" then
-      local id = PinnedAt(key)
-      if id then PinItem(id, nil) end
+      UnpinSlot(key)
     else
       local cursorType, cursorID = GetCursorInfo()
       local id = (cursorType == "item" and cursorID) or SnapItem(tab, slot)
@@ -81,7 +85,7 @@ local function Apply(tab, slot, how)
       if not id then
         Print("Pin: drop an item on the slot, or click a slot that has the item in it.")
       elseif PinnedAt(key) == id then
-        PinItem(id, nil)
+        UnpinSlot(key)
       else
         PinItem(id, tab, slot)
       end
@@ -296,7 +300,7 @@ local function BuildLayout()
     local close = CreateFrame("Button", nil, w, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -4, -4)
   end
-  if w.SetTitle then w:SetTitle("Tradekeeper Bank Layout") end
+  if w.SetTitle then w:SetTitle("Tradekeeper Layout") end
   if w.SetPortraitToAsset then w:SetPortraitToAsset(ICON)
   elseif w.SetPortraitTextureRaw then w:SetPortraitTextureRaw(ICON) end
   w:SetSize(W, H)
@@ -366,7 +370,7 @@ local function BuildLayout()
   w.zoneMore = w:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   w.zoneMore:SetPoint("TOPLEFT", 18, -84 - ZONE_ROWS * 21)
   w.zoneMore:SetWidth(LEFT_W); w.zoneMore:SetJustifyH("LEFT")
-  w.zoneMore:SetText("No areas yet. Make one, then paint the bank.")
+  w.zoneMore:SetText("No areas yet. Make one, then paint.")
 
   local y0 = -84 - ZONE_ROWS * 21 - 4
   local newZone = SmallButton(w, "New area", 96, function()
@@ -376,7 +380,7 @@ local function BuildLayout()
     RefreshLayout()
   end, function(t)
     t:AddLine("New area")
-    t:AddLine("Starts on the profession picked in the menu. Make as many as you like, in any bank bags; a profession can have several.", 1, 1, 1, true)
+    t:AddLine("Starts on the profession picked in the menu. Make as many as you like, in your bags or the bank; a profession can have several.", 1, 1, 1, true)
   end)
   newZone:SetPoint("TOPLEFT", 16, y0)
   w.delete = SmallButton(w, "Delete", 96, function()
@@ -386,7 +390,7 @@ local function BuildLayout()
     RefreshLayout()
   end, function(t)
     t:AddLine("Delete this area")
-    t:AddLine("Its slots go back to being free. Nothing in the bank moves.", 1, 1, 1, true)
+    t:AddLine("Its slots go back to being free. Nothing moves.", 1, 1, 1, true)
   end)
   w.delete:SetPoint("LEFT", newZone, "RIGHT", 4, 0)
 
@@ -440,19 +444,32 @@ local function BuildLayout()
   end)
   w.itemsButton:SetPoint("TOPLEFT", 16, y0 - 82)
 
-  -- Right: bank bags
+  -- Right: your bags (one row) and the bank's (the row under it)
   w.tabButtons = {}
-  for i = 1, 12 do
-    local b = SmallButton(w, TabName(i), 42, function()
-      selectedTab = i
+  local function PlaceButton(place)
+    local b = w.tabButtons[tostring(place)]
+    if b then return b end
+    b = SmallButton(w, PlaceShort(place), 40, function()
+      selectedTab = place
       RefreshLayout()
-    end, nil, 20)
-    w.tabButtons[i] = b
+    end, function(t)
+      t:AddLine(PlaceName(place))
+      t:AddLine(IsBankPlace(place) and "In your bank." or "One of your own bags: withdrawals and Tidy follow what you paint here.", 1, 1, 1, true)
+    end, 20)
+    w.tabButtons[tostring(place)] = b
+    return b
   end
+  w.PlaceButton = PlaceButton
+  w.bagsLabel = w:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  w.bagsLabel:SetPoint("TOPLEFT", GRID_X, -66)
+  w.bagsLabel:SetText("Bags")
+  w.bankLabel = w:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  w.bankLabel:SetPoint("TOPLEFT", GRID_X, -88)
+  w.bankLabel:SetText("Bank")
 
   -- Brushes
   local brushLabel = w:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  brushLabel:SetPoint("TOPLEFT", GRID_X, -94)
+  brushLabel:SetPoint("TOPLEFT", GRID_X, -112)
   brushLabel:SetText("Brush:")
   w.brushes = {}
   local brushes = {
@@ -486,7 +503,7 @@ local function BuildLayout()
     if dragging and IsMouseButtonDown and not IsMouseButtonDown() then dragging = nil end
   end)
 
-  -- Columns (match how your bank window shows it)
+  -- Columns (match how your bank window or bags show it)
   local colRow = CreateFrame("Frame", nil, w)
   colRow:SetSize(180, 22)
   colRow:SetPoint("TOPLEFT", GRID_X, GRID_Y - GRID_H - 6)
@@ -511,7 +528,7 @@ local function BuildLayout()
   colRow:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine("Columns")
-    GameTooltip:AddLine("Set this to match how your bank window (or bag addon) shows this bag, so rows and columns line up.", 1, 1, 1, true)
+    GameTooltip:AddLine("Set this to match how the game (or your bag addon) shows this bag, so rows and columns line up.", 1, 1, 1, true)
     GameTooltip:Show()
   end)
   colRow:SetScript("OnLeave", GameTooltip_Hide)
@@ -528,28 +545,28 @@ local function BuildLayout()
   local by = -404
   w.onRow = Toggle(w, "Use this layout",
     function() return Layout().on end, function() local l = Layout(); l.on = not l.on end,
-    "Deposits go where you painted. Off: Tradekeeper uses the first free slot, like before.")
+    "Mats go where you painted, in the bank and in your bags. Off: Tradekeeper uses the first free slot, like before.")
   w.onRow:SetPoint("TOPLEFT", 16, by)
-  w.rearrangeRow = Toggle(w, "Rearrange my bank",
+  w.rearrangeRow = Toggle(w, "Rearrange on every sort",
     function() return Layout().rearrange end, function() local l = Layout(); l.rearrange = not l.rearrange end,
-    "Every sort also moves what's already in the bank into its area or pin, and things that don't belong out of painted areas. Off: only new deposits follow the layout (Tidy bank now still works).")
+    "Every sort at the bank also moves what's already in your bags and bank into its area or pin, and things that don't belong out of painted areas. Off: only mats being moved follow the layout (Tidy now still works).")
   w.rearrangeRow:SetPoint("TOPLEFT", 16 + COL_W + 4, by)
   w.fullRow = Toggle(w, "Area full: use free slots",
     function() return Layout().full ~= "keep" end,
     function() local l = Layout(); l.full = (l.full == "keep") and "free" or "keep" end,
     "When a mat's areas are full, put it in a free slot (one no area owns). Off: keep it in your bags.")
   w.fullRow:SetPoint("TOPLEFT", 16, by - ROW_H)
-  w.tidy = SmallButton(w, "Tidy bank now", 110, function() TidyBank(true) end, function(t)
-    t:AddLine("Tidy bank now")
-    t:AddLine("Moves what's in your bank to where the layout says. Only inside the bank, nothing comes out.", 1, 1, 1, true)
+  w.tidy = SmallButton(w, "Tidy now", 110, function() TidyBank(true) end, function(t)
+    t:AddLine("Tidy now")
+    t:AddLine("Moves things to where the layout says: inside your bags anywhere, and inside the bank when it's open. Nothing goes between the two.", 1, 1, 1, true)
   end, 20)
   w.tidy:SetPoint("TOPLEFT", 16 + COL_W + 4, by - ROW_H)
   w.copy = SmallButton(w, "Copy from", 80, function(self)
     local others = OtherCharsWithLayout()
-    if #others == 0 then return Print("None of your other characters has a bank layout yet.") end
+    if #others == 0 then return Print("None of your other characters has a layout yet.") end
     if MenuUtil and MenuUtil.CreateContextMenu then
       MenuUtil.CreateContextMenu(self, function(_, root)
-        root:CreateTitle("Copy a bank layout from")
+        root:CreateTitle("Copy a layout from")
         for _, o in ipairs(others) do
           root:CreateButton(o.name, function() Safely("copy layout", function() CopyLayout(o.key); selectedZone = nil; RefreshLayout() end) end)
         end
@@ -639,7 +656,7 @@ function RefreshLayout()
   end
   w.zoneMore:SetShown(#l.zones == 0 or #l.zones > ZONE_ROWS)
   if #l.zones > ZONE_ROWS then w.zoneMore:SetText("+" .. (#l.zones - ZONE_ROWS) .. " more (delete some to see them)")
-  else w.zoneMore:SetText("No areas yet. Make one, then paint the bank.") end
+  else w.zoneMore:SetText("No areas yet. Make one, then paint.") end
   local z = selectedZone and ZoneByID(selectedZone)
   w.delete:SetEnabled(z ~= nil)
   w.nameBox:SetShown(z ~= nil)
@@ -656,19 +673,22 @@ function RefreshLayout()
   end
   if w.items:IsShown() then w.items:Refresh() end
 
-  -- bank bags
-  local tabs = Tabs()
+  -- your bags and the bank's
+  local bags, bank = Places()
   local known = {}
-  for _, t in ipairs(tabs) do known[t] = true end
-  if not known[selectedTab] then selectedTab = tabs[1] or 1 end
-  for _, b in ipairs(w.tabButtons) do b:Hide() end
-  for n, t in ipairs(tabs) do
-    local b = w.tabButtons[t]
-    b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", w, "TOPLEFT", GRID_X + (n - 1) * 43, -62)
-    b:Show()
-    if t == selectedTab then b:LockHighlight() else b:UnlockHighlight() end
-    b:SetText((t == selectedTab and "|cffffffff" or "") .. (t == 1 and "Bank" or ("Bag" .. (t - 1))) .. (t == selectedTab and "|r" or ""))
+  for _, t in ipairs(bags) do known[t] = true end
+  for _, t in ipairs(bank) do known[t] = true end
+  if not known[selectedTab] then selectedTab = bags[1] or bank[1] or 1 end
+  for _, b in pairs(w.tabButtons) do b:Hide() end
+  for row, list in ipairs({ bags, bank }) do
+    for n, t in ipairs(list) do
+      local b = w.PlaceButton(t)
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", w, "TOPLEFT", GRID_X + 32 + (n - 1) * 41, -62 - (row - 1) * 22)
+      b:Show()
+      if t == selectedTab then b:LockHighlight() else b:UnlockHighlight() end
+      b:SetText((t == selectedTab and "|cffffffff" or "") .. PlaceShort(t) .. (t == selectedTab and "|r" or ""))
+    end
   end
   for _, b in ipairs(w.brushes) do
     if brush == b.key then b:LockHighlight() else b:UnlockHighlight() end
@@ -708,7 +728,7 @@ function RefreshLayout()
       c:Show()
     end
   end
-  w.tidy:SetEnabled(bankOpen and LayoutOn() and true or false)
+  w.tidy:SetEnabled(LayoutOn() and true or false)
   w.onRow:Refresh(); w.rearrangeRow:Refresh(); w.fullRow:Refresh()
 end
 ns.RefreshLayout = RefreshLayout
