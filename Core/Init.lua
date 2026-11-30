@@ -28,7 +28,7 @@ function InGlobal(fn, ...)
 end
 
 -- About: who made it, where to find them, who helped
-AUTHOR = "generalwrex"
+AUTHOR = "Natop (generalwrex)"
 AUTHOR_CHARACTER = "Archmage Naage"
 -- Everyone who helped, and what for: { "Name", "what they did" }
 CREDITS = {
