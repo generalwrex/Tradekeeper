@@ -2,12 +2,15 @@
 
 I got tired of my bags filling up with dust I outgrew three zones ago, so I made this. Open the bank and Tradekeeper sorts your crafting mats for you: whatever your recipes still use comes to your bags, and the stuff you've outgrown (or aren't high enough for yet) goes to the bank.
 
-It works for every crafting profession: Enchanting, Tailoring, Leatherworking, Blacksmithing, Alchemy, Engineering, Cooking and First Aid. It reads your recipes, so it knows what's useful to *you* right now, not just a big list of item names.
+It works for every profession: Enchanting, Tailoring, Leatherworking, Blacksmithing, Alchemy, Engineering, Cooking and First Aid, plus the gathering ones, since Mining, Herbalism, Skinning and Fishing have recipes on Forever too. It reads your recipes, so it knows what's useful to *you* right now, not just a big list of item names.
 
 ## What it does
 
 *   **Sorts on bank open.** Useful mats out, outgrown and too-high mats in. Formulas, patterns and plans you can't learn yet go to the bank too
 *   **Every profession has its own settings.** Pick a profession's tab in the menu and set how it sorts. "Apply to all" copies them to the rest
+*   **Only your professions show up.** The menu has tabs just for what your character knows, Cooking, First Aid and Fishing included (there's a setting to show them all)
+*   **Camping ready.** Blueprints count as recipe items, your campfire wood (Simple Wood, Star Wood, Thick Logs) stays in your bags, and camp objects like the Mana Well, Camp Tent or Fish Bowl are never moved
+*   **Tools can go in the bank.** Forever doesn't need them in your bags, so there's a setting to bank them (off by default)
 *   **Get Mats** button on recipes: type how many you want to make and it pulls the reagents out of your bank (or the guild bank tab you have open)
 *   **Stock targets** in the Keeper's Ledger: "always keep 20 Strange Dust in my bags" and it tops you up every bank visit
 *   **Keeper's Ledger:** your mats across all your characters, with a fuzzy search. Item tooltips show who has what

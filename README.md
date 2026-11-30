@@ -1,6 +1,6 @@
 # Tradekeeper
 
-Crafting mats sorted for you in WoW Forever. Open the bank and whatever your recipes still use comes to your bags, while outgrown and too-high mats go to the bank. Works for every crafting profession, with settings per profession.
+Crafting mats sorted for you in WoW Forever. Open the bank and whatever your recipes still use comes to your bags, while outgrown and too-high mats go to the bank. Works for every profession, gathering ones included (they have recipes on Forever), with settings per profession.
 
 Part of the Keeper family, alongside [Scrollkeeper](https://github.com/generalwrex/Scrollkeeper).
 
