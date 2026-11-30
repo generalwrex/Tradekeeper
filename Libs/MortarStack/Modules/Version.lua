@@ -23,6 +23,9 @@
 --   version.Start()          -- once, after saved variables load
 --   version.Update()         -- after the setting changes (joins or leaves the channel)
 --   version.Newest()         -- the newest version heard (or nil), version.Heard() = { [sender] = version }
+--   version.Stats()          -- { versions = { ["1.2.3"] = players }, players = n, seen = { [sender] = time() } }
+--   version.Listen(fn)       -- fn(sender, version) for every version heard (tools keep stats with it)
+--   version.AnnounceAs(text) -- tools: tell everyone that version `text` is out (no 30 s gap)
 
 local Version = MortarStack:Define("Version", 1)
 if not Version then return end
@@ -52,7 +55,7 @@ function Version.New(opts)
     assert(type(opts) == "table" and type(opts.prefix) == "string" and opts.version, "Version.New needs a prefix and a version")
     local v = {}
     local PREFIX, CHANNEL, MINE = opts.prefix, opts.channel, tostring(opts.version)
-    local heard, newest, told = {}, nil, false
+    local heard, seen, listeners, newest, told = {}, {}, {}, nil, false
     local lastSent, replyPending, lastSameOrNewer = -SEND_GAP, false, -1000
 
     local function Enabled() return opts.enabled == nil or opts.enabled() and true or false end
@@ -133,9 +136,19 @@ function Version.New(opts)
     -- Sending
     ------------------------------------------------------------------------
 
-    local function Send(where, target)
+    local function Send(text, where, target)
         if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
-        pcall(C_ChatInfo.SendAddonMessage, PREFIX, "V|" .. MINE, where, target)
+        pcall(C_ChatInfo.SendAddonMessage, PREFIX, "V|" .. text, where, target)
+    end
+
+    local function SendEverywhere(text, channelOnly)
+        local id = ChannelID()
+        if id then Send(text, "CHANNEL", id) end
+        if channelOnly then return end
+        if IsInGuild and IsInGuild() then Send(text, "GUILD") end
+        if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then Send(text, "INSTANCE_CHAT")
+        elseif IsInRaid and IsInRaid() then Send(text, "RAID")
+        elseif IsInGroup and IsInGroup() then Send(text, "PARTY") end
     end
 
     -- Say our version: the channel, plus guild and group unless channelOnly
@@ -144,13 +157,20 @@ function Version.New(opts)
         if InCombat() then return After(5, function() v.Announce(channelOnly) end) end
         if Now() - lastSent < SEND_GAP then return end
         lastSent = Now()
-        local id = ChannelID()
-        if id then Send("CHANNEL", id) end
-        if channelOnly then return end
-        if IsInGuild and IsInGuild() then Send("GUILD") end
-        if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then Send("INSTANCE_CHAT")
-        elseif IsInRaid and IsInRaid() then Send("RAID")
-        elseif IsInGroup and IsInGroup() then Send("PARTY") end
+        SendEverywhere(MINE, channelOnly)
+    end
+
+    ---For tools: tell everyone that version `text` is out (a release). Returns true when sent,
+    ---or false and why.
+    function v.AnnounceAs(text)
+        text = tostring(text or ""):match("^%s*(.-)%s*$")
+        if not Parts(text) then return false, "not a version number" end
+        if not Enabled() then return false, "the version check is turned off" end
+        if InCombat() then return false, "in combat" end
+        if not ChannelID() then return false, "not in the hidden channel yet" end
+        lastSent = Now()
+        SendEverywhere(text)
+        return true
     end
 
     -- Someone on an older copy spoke: one of us answers, after a random wait, unless someone
@@ -173,6 +193,8 @@ function Version.New(opts)
     local function OnVersion(sender, text)
         if IsMe(sender) or not Parts(text) then return end
         heard[sender] = text
+        seen[sender] = time and time() or Now()
+        for _, fn in ipairs(listeners) do Safely("version listener", fn, sender, text) end
         local c = Version.Compare(text, MINE)
         if c >= 0 then lastSameOrNewer = Now() end
         if c > 0 then
@@ -196,6 +218,17 @@ function Version.New(opts)
     function v.Newest() return newest end
     function v.Heard() return heard end
     function v.Mine() return MINE end
+    function v.Listen(fn) if type(fn) == "function" then listeners[#listeners + 1] = fn end end
+
+    ---Players heard this session, by version (you included)
+    function v.Stats()
+        local versions, players = { [MINE] = 1 }, 1
+        for _, text in pairs(heard) do
+            versions[text] = (versions[text] or 0) + 1
+            players = players + 1
+        end
+        return { versions = versions, players = players, seen = seen }
+    end
 
     local started
     function v.Start()

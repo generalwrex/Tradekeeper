@@ -22,6 +22,7 @@ function StartVersionCheck()
     notice = "A newer %s is out: |cffffffff%s|r (you have %s). Grab it from CurseForge.",
   })
   versionCheck.Start()
+  _G.TradekeeperVersionCheck = versionCheck  -- for tools: stats and announcing a release
 end
 
 -- The setting changed: join or leave the hidden channel
