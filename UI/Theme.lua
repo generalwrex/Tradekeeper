@@ -213,7 +213,8 @@ function ApplyTheme()
     if tab.SetBackdropBorderColor then tab:SetBackdropBorderColor(c[1], c[2], c[3], 1) end
   end
   for root in pairs(themed.roots) do Safely("theme controls", SkinControls, root, pal.square) end
-  if ns.matsButton then Safely("theme controls", SkinControl, ns.matsButton, pal.square) end
+  -- Buttons on the game's own windows (Get Mats on the profession window) always keep the
+  -- game's Classic look, whatever theme our windows use
   if ns.ApplyBackground then ns.ApplyBackground() end
   if button and button.skTint then button:skTint(button:GetChecked()) end
 end

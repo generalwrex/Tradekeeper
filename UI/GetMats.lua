@@ -209,7 +209,7 @@ function UpdateMatsButton()
     b:SetScript("OnLeave", GameTooltip_Hide)
     matsButton = b
     ns.matsButton = b
-    Safely("theme controls", SkinControl, b, Palette().square)
+    -- (never themed: on the game's window it's always the game's Classic button)
   end
   matsButton:SetShown(PS(OpenWindowLine(), "getMatsButton") and true or false)
   matsButton:SetEnabled(bankOpen or (gbankOpen and GuildOK()))

@@ -120,20 +120,16 @@ function MakeTab(parent, name)
   hl:SetAllPoints(icon)
   hl:SetColorTexture(1, 1, 1, 0.12)
   tab.skHl = hl
-  -- Classic: the gold frame, a bit dimmer while the menu is closed.
-  -- Modern: the theme's accent (open) or gray (closed).
+  -- These tabs sit on the game's own windows, so they always look Classic (never themed):
+  -- the gold frame, a bit dimmer while the menu is closed.
   local function Tint(self, on)
     if rawget(self, "skStyled") then
-      -- bank-tab art: show its selected glow while the menu is open
+      -- the window's own tab art: show its selected glow while the menu is open
       if self.skSelected then self.skSelected:SetShown(on and true or false) end
       return
     end
     if not self.SetBackdropBorderColor then return end
-    local pal = Palette()
-    if pal.flat then
-      local c = on and pal.edge or pal.edgeOff
-      self:SetBackdropBorderColor(c[1], c[2], c[3], 1)
-    elseif on then
+    if on then
       self:SetBackdropBorderColor(1, 1, 1, 1)
     else
       self:SetBackdropBorderColor(0.7, 0.7, 0.7, 1)

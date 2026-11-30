@@ -27,8 +27,151 @@ function RefreshProfPanel()
   profTab:SetChecked(true)
 end
 
--- Bottom of the window's right edge, below the profession tabs
+------------------------------------------------------------------------
+-- The profession window's own side tabs (one per profession), so ours can wear the same art
+------------------------------------------------------------------------
+
+-- Buttons sitting just past the window's right edge, top to bottom
+function FindProfSideTabs(host)
+  local right = host:GetRight()
+  if not right then return {} end
+  local found, seen = {}, {}
+  local function Check(f)
+    if not f or seen[f] or f == profTab then return end
+    seen[f] = true
+    if not (f.IsObjectType and (f:IsObjectType("Button") or f:IsObjectType("CheckButton"))) then return end
+    if not f:IsShown() then return end
+    local left, w, h = f:GetLeft(), f:GetWidth(), f:GetHeight()
+    if left and w and h and left >= right - 12 and left <= right + 40 and w >= 24 and w <= 80 and h >= 24 and h <= 80 then
+      found[#found + 1] = f
+    end
+  end
+  local function Walk(parent, depth)
+    for _, child in ipairs({ parent:GetChildren() }) do
+      Check(child)
+      if depth > 0 then Walk(child, depth - 1) end
+    end
+  end
+  Walk(host, 2)
+  table.sort(found, function(a, b) return (a:GetTop() or 0) > (b:GetTop() or 0) end)
+  return found
+end
+
+-- The picture in a tab: its Icon key, or the ARTWORK texture showing an icon file
+local function TabIcon(src)
+  for _, key in ipairs({ "Icon", "icon", "IconTexture" }) do
+    local r = rawget(src, key)
+    if type(r) == "table" and r.GetObjectType and r:GetObjectType() == "Texture" then return r end
+  end
+  for _, r in ipairs({ src:GetRegions() }) do
+    if r:GetObjectType() == "Texture" and r:GetDrawLayer() == "ARTWORK" then
+      local tex = r:GetTexture()
+      if type(tex) == "number" or (type(tex) == "string" and tex:lower():find("icons")) then return r end
+    end
+  end
+end
+
+-- Copy every piece of one of the window's tabs onto ours: frame art, highlight, the "checked"
+-- glow (shown while our menu is open) and the icon's place and mask
+function StyleTabLikeProfTab(tab, src)
+  if rawget(tab, "skProfStyled") == src then return true end
+  if tab.SetBackdrop then tab:SetBackdrop(nil) end
+  for _, old in ipairs(rawget(tab, "skCopied") or {}) do old:Hide() end
+  local copied = {}
+  tab:SetSize(src:GetSize())
+  local icon = TabIcon(src)
+  local special = {}
+  local checked = src.GetCheckedTexture and src:GetCheckedTexture()
+  local pushed = src.GetPushedTexture and src:GetPushedTexture()
+  local hl = src.GetHighlightTexture and src:GetHighlightTexture()
+  if checked then special[checked] = "checked" end
+  if pushed then special[pushed] = "skip" end
+  if hl then special[hl] = "HIGHLIGHT" end
+  local function CopyFrom(region, owner)
+    if region == icon or region:GetObjectType() ~= "Texture" then return end
+    local what = special[region]
+    if what == "skip" then return end
+    local t = CopyTabPiece(region, owner, tab, what == "HIGHLIGHT" and "HIGHLIGHT" or nil)
+    copied[#copied + 1] = t
+    if what == "checked" then tab.skSelected = t; t:Hide()
+    elseif region.IsShown and not region:IsShown() then t:Hide() end
+  end
+  for _, r in ipairs({ src:GetRegions() }) do CopyFrom(r, src) end
+  -- a border kept on a child frame (drawn above the icon)
+  for _, child in ipairs({ src:GetChildren() }) do
+    if child:IsShown() and not child:IsMouseEnabled() then
+      for _, r in ipairs({ child:GetRegions() }) do CopyFrom(r, src) end
+    end
+  end
+  tab.skCopied = copied
+  -- our icon where theirs is, trimmed by the same mask
+  local mine = tab.skIcon
+  if icon and mine then
+    mine:ClearAllPoints()
+    mine:SetTexCoord(icon:GetTexCoord())
+    local n = icon:GetNumPoints() or 0
+    for k = 1, n do
+      local point, rel, relPoint, x, y = icon:GetPoint(k)
+      if rel == nil or rel == src or (rel.GetParent and rel:GetParent() == src) then rel = tab end
+      mine:SetPoint(point, rel, relPoint, x, y)
+    end
+    if n == 0 then mine:SetAllPoints(tab) end
+    local w, h = icon:GetSize()
+    if w and w > 0 and h and h > 0 and n < 2 then mine:SetSize(w, h) end
+    mine:SetDrawLayer(icon:GetDrawLayer())
+    local mask = icon.GetMaskTexture and icon:GetNumMaskTextures() > 0 and icon:GetMaskTexture(1)
+    if mask and mine.AddMaskTexture and not rawget(tab, "skMask") then
+      local ok, m = pcall(tab.CreateMaskTexture, tab)
+      if ok and m then
+        local atlas = mask.GetAtlas and mask:GetAtlas()
+        if atlas then m:SetAtlas(atlas) else m:SetTexture(mask:GetTexture(), "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") end
+        m:SetAllPoints(mine)
+        mine:AddMaskTexture(m)
+        tab.skMask = m
+      end
+    end
+  end
+  if tab.skHl then tab.skHl:Hide() end
+  tab.skStyled = true
+  tab.skProfStyled = src
+  return true
+end
+
+-- /tk tabinfo: what the window's tabs are made of (for fixing the look)
+function ProfTabInfo()
+  local host = ProfessionsFrame
+  if not (host and host:IsShown()) then return Print("Open a profession window first.") end
+  local tabs = FindProfSideTabs(host)
+  Print(("Profession window side tabs found: %d"):format(#tabs))
+  for i, t in ipairs(tabs) do
+    print(("%d. %s %s %dx%d top %d"):format(i, tostring(t:GetName()), t:GetObjectType(), t:GetWidth() or 0, t:GetHeight() or 0, t:GetTop() or 0))
+    if i == #tabs then
+      for _, r in ipairs({ t:GetRegions() }) do
+        if r:GetObjectType() == "Texture" then
+          local layer, sub = r:GetDrawLayer()
+          print(("   %s %s %s %dx%d atlas=%s tex=%s"):format(layer, tostring(sub), r:IsShown() and "shown" or "hidden",
+            r:GetWidth() or 0, r:GetHeight() or 0, tostring(r:GetAtlas()), tostring(r:GetTexture())))
+        end
+      end
+      for _, c in ipairs({ t:GetChildren() }) do print("   child " .. tostring(c:GetName()) .. " " .. c:GetObjectType()) end
+    end
+  end
+  if profTab then print("Ours copies: " .. tostring(rawget(profTab, "skProfStyled") and (rawget(profTab, "skProfStyled"):GetName() or "a tab") or "nothing (plain look)")) end
+end
+
+-- Under the profession window's own tabs, in their column, with their spacing. Without them:
+-- bottom of the window's right edge.
 local function PlaceProfTab(host)
+  local tabs = FindProfSideTabs(host)
+  local last = tabs[#tabs]
+  if last and Safely("tab art", StyleTabLikeProfTab, profTab, last) and rawget(profTab, "skProfStyled") then
+    local gap = 4
+    local prev = tabs[#tabs - 1]
+    if prev and prev:GetBottom() and last:GetTop() then gap = math.max(0, math.floor(prev:GetBottom() - last:GetTop() + 0.5)) end
+    profTab:ClearAllPoints()
+    profTab:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -gap)
+    return
+  end
   Safely("tab art", StyleTabLikeBank, profTab)
   if rawget(profTab, "skStyled") then Safely("tab icon", AlignTabIcon, profTab) end
   profTab:ClearAllPoints()

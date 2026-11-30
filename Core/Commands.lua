@@ -93,6 +93,8 @@ SlashCmdList.TRADEKEEPER = function(msg)
     else
       AddStock(id, n or 20)
     end
+  elseif cmd == "tabinfo" then
+    ProfTabInfo()
   elseif cmd == "about" then
     ToggleAbout()
     print(IconTag(14) .. " Tradekeeper " .. VERSION .. " by " .. AUTHOR)
