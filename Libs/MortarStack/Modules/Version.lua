@@ -6,7 +6,7 @@
 --   V|1.2.3
 -- (the same "V" Net uses, so an addon can move to Net later and still hear older copies).
 --
--- Where it's heard: a hidden public channel (everyone on the realm with the addon), plus your
+-- Where it's heard: a hidden public channel (everyone with the addon, all four rulesets), plus your
 -- guild and group. Your version is sent once after login. When someone with an older copy says
 -- theirs, one player with a newer copy answers (after a random wait, and nobody answers if
 -- someone already did), so the channel stays quiet. Nothing is sent in combat.
