@@ -7,6 +7,12 @@
   <Binding name="TRADEKEEPER_SELLMODE" category="ADDONS">
     TradekeeperToggleSellMode()
   </Binding>
+  <Binding name="TRADEKEEPER_MARKDESTROY" category="ADDONS">
+    TradekeeperMarkHoveredDestroy()
+  </Binding>
+  <Binding name="TRADEKEEPER_MARKS" category="ADDONS">
+    TradekeeperToggleMarks()
+  </Binding>
   <Binding name="TRADEKEEPER_ITEMMENU" category="ADDONS">
     TradekeeperMenuHovered()
   </Binding>

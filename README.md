@@ -12,7 +12,7 @@ Part of the Keeper family, alongside [Scrollkeeper](https://github.com/generalwr
 - **Get Mats** on profession windows: pull a recipe's reagents from the bank or the open guild bank tab.
 - **Stock targets** and the **Keeper's Ledger**: keep a set amount in your bags, and see your mats across characters (fuzzy search, tooltip counts).
 - **Guild bank tab**: deposit outgrown/too-high mats into the open tab and restock from it, on click only.
-- **Safe to sell marks**: click-to-mark mode that works with bag addons, key bindings, and a tooltip note.
+- **Sell / destroy marks**: two lists (`/tk marks`), click-to-mark mode that works with bag addons, key bindings, tooltip notes; at a vendor the Marked Items window opens with Sell and Destroy (asks first) buttons, bags only.
 - Reagent bag first, free slot reserve, stacking, bank bag choice, blacklist, Classic and Modern themes.
 - `/tk bug` error grabber for reports.
 

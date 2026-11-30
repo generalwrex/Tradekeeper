@@ -19,6 +19,6 @@ First public version. It started as a little "bank my dust" addon for myself and
 - Camping: Blueprints count as recipe items, and Simple Wood, Star Wood and Thick Logs stay in your bags for your campfires
 - Camp objects (Mana Well, Camp Tent, Fish Bowl and the rest, every tier) and campfire kits are never moved
 - Setting: Bank profession tools (Forever doesn't need them in your bags), off by default
-- Mark items safe to sell (click-to-mark mode that works with bag addons)
+- Mark items to sell or to destroy (two lists, click-to-mark mode that works with bag addons, Ctrl + Alt + right-click, key bindings). /tk marks shows both lists. At a vendor it offers to sell the one and destroy the other, only when you click (setting)
 - Classic and Modern themes, blacklist, /tk bug
 - Tells you when a newer Tradekeeper is out. The only thing it ever sends other players is its version number (setting)

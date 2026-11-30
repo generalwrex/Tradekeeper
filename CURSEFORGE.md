@@ -16,7 +16,7 @@ It works for every profession: Enchanting, Tailoring, Leatherworking, Blacksmith
 *   **Stock targets** in the Keeper's Ledger: "always keep 20 Strange Dust in my bags" and it tops you up every bank visit
 *   **Keeper's Ledger:** your mats across all your characters, with a fuzzy search. Item tooltips show who has what
 *   **Guild bank:** put your outgrown and too-high mats in the tab you have open, and restock from it. Only when you click, since anything you put in belongs to the guild
-*   **Mark items safe to sell.** Click the coin, click items in your bags (works with bag addons), and the tooltip reminds you later that it's fine to vendor or AH it
+*   **Mark junk to sell or to destroy.** Two lists. Click the coin, click items in your bags (works with bag addons). At a vendor Tradekeeper offers to sell the one list and destroy the other, and only does it when you click
 *   Uses your reagent bag first, keeps some normal bag slots free, stacks half stacks, and lets you pick which bank bags mats go in
 *   Enchanting extras: keep your max-level mats, and bank old runed rods once you have the next one
 *   Two looks: Classic and Modern

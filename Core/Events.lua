@@ -22,6 +22,8 @@ SafeRegister("BAG_UPDATE_DELAYED")
 SafeRegister("PLAYER_LOGOUT")
 SafeRegister("PLAYER_ENTERING_WORLD")
 SafeRegister("GUILDBANKFRAME_CLOSED")
+SafeRegister("MERCHANT_SHOW")
+SafeRegister("MERCHANT_CLOSED")
 for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED",
   "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE" }) do SafeRegister(e) end
 
@@ -101,6 +103,10 @@ f:SetScript("OnEvent", function(_, event, arg1)
     if db then QueueSnapshot() end
   elseif event == "PLAYER_LOGOUT" then
     if db then Safely("ledger", SnapshotChar) end
+  elseif event == "MERCHANT_SHOW" then
+    OnMerchant(true)
+  elseif event == "MERCHANT_CLOSED" then
+    OnMerchant(false)
   elseif event == "GUILDBANKFRAME_OPENED" then
     OnGuildBank(true)
   elseif event == "GUILDBANKFRAME_CLOSED" then

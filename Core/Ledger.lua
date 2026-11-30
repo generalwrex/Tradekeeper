@@ -103,16 +103,7 @@ function ClassColorName(name, class)
   return name
 end
 
--- Your own "safe to sell" marks: just a note for later, nothing acts on it
-function IsMarkedForSale(id) return id and db.forSale and db.forSale[id] or false end
-
-function ToggleForSale(id)
-  if not id then return end
-  db.forSale = db.forSale or {}
-  db.forSale[id] = (not db.forSale[id]) or nil
-  Print(ItemName(id) .. (db.forSale[id] and ": marked safe to sell." or ": no longer marked safe to sell."))
-  if ns.RefreshLedger then Safely("ledger", ns.RefreshLedger) end
-end
+-- Sell / destroy marks live in Core/Marks.lua
 
 -- Item tooltips: how many each character has
 -- The item under your mouse (from the last item tooltip shown)
@@ -126,8 +117,11 @@ end
 
 local function AddLedgerLines(tooltip, id)
   if tooltip == GameTooltip then hoverID = id end
-  if db and db.sellTooltip and IsMarkedForSale(id) then
-    tooltip:AddLine(IconTag(12) .. " You marked this safe to sell", 1, 0.82, 0)
+  local mark = db and db.sellTooltip and MarkOf and MarkOf(id)
+  if mark == "sell" then
+    tooltip:AddLine(IconTag(12) .. " Marked to sell", 1, 0.82, 0)
+  elseif mark == "destroy" then
+    tooltip:AddLine(IconTag(12) .. " Marked to destroy", 1, 0.33, 0.33)
   end
   if not (db and db.ledgerTooltip and id) then return end
   local rows = LedgerFor(id)

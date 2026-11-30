@@ -43,13 +43,15 @@ HELP = {
   "|cffffd100/tk all|r  bank every mat  -  |cffffd100/tk restore|r  take them back out",
   "|cffffd100/tk why|r <item>  where an item goes and why",
   "|cffffd100/tk ledger|r  stock targets and your mats across characters",
+  "|cffffd100/tk marks|r  things you marked to sell or destroy",
   "|cffffd100/tk layout|r  paint where things go in your bank and bags",
   "|cffffd100/tk about|r  -  |cffffd100/tk bug|r  report a problem",
 }
 
 HELP_ALL = {
   "|cffffd100Bank|r  /tk, /tk all, /tk restore, /tk list",
-  "|cffffd100Ledger|r  /tk ledger, /tk keep <item> <amount> (0 removes), /tk sell [item] (mark safe to sell; no item = click-to-mark mode)",
+  "|cffffd100Ledger|r  /tk ledger, /tk keep <item> <amount> (0 removes)",
+  "|cffffd100Marks|r  /tk marks (the lists), /tk sell [item], /tk destroy [item] (no item = click-to-mark mode)",
   "|cffffd100Items|r  /tk why, bags, bank, clear <item>, /tk blacklist [add/remove <item>]",
   "|cffffd100Layout|r  /tk layout (paint areas, pins), /tk tidy (put your bags, and the bank when open, in order now)",
   "|cffffd100Setup|r  /tk options, /tk theme classic/modern, /tk free <n>, /tk bankbag <n>",
@@ -73,12 +75,14 @@ SlashCmdList.TRADEKEEPER = function(msg)
     GetMats(tonumber(rest) or 1)
   elseif cmd == "ledger" then
     ToggleLedger()
-  elseif cmd == "sell" and rest:match("^%s*$") and not HoveredItem() then
-    SetSellMode(not sellMode)
-  elseif cmd == "sell" then
+  elseif (cmd == "sell" or cmd == "destroy") and rest:match("^%s*$") and not HoveredItem() then
+    SetMarkMode(markMode ~= cmd and cmd or nil)
+  elseif cmd == "sell" or cmd == "destroy" then
     local id = ParseID(rest) or HoveredItem()
-    if not id then return Print("Usage: /tk sell <item>, or hover an item and use the key you set (Key Bindings > AddOns > Tradekeeper).") end
-    ToggleForSale(id)
+    if not id then return Print("Usage: /tk " .. cmd .. " <item>, or hover an item and use the key you set (Key Bindings > AddOns > Tradekeeper).") end
+    ToggleMark(id, cmd)
+  elseif cmd == "marks" or cmd == "marked" then
+    ToggleMarks()
   elseif cmd == "keep" then
     local id = ParseID(rest)
     if not id then return Print("Usage: /tk keep <item> <amount>  (0 removes it)") end
@@ -110,7 +114,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     table.sort(names)
     local parts = {}
     for _, path in ipairs(names) do parts[#parts + 1] = path .. "=" .. ns.stamps[path] end
-    print("Files loaded (" .. #names .. "/37): " .. table.concat(parts, ", "))
+    print("Files loaded (" .. #names .. "/39): " .. table.concat(parts, ", "))
   elseif cmd == "open" then
     OpenProfession()
   elseif cmd == "theme" then

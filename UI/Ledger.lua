@@ -89,7 +89,7 @@ function RefreshLedger()
       row.value:SetPoint("RIGHT", -6, 0)
       row:SetScript("OnEnter", function(self)
         ItemTooltip(self, self.id, function(t)
-          t:AddLine("Right-click: " .. (IsMarkedForSale(self.id) and "unmark" or "mark") .. " safe to sell", 0.6, 0.6, 0.6)
+          t:AddLine("Right-click: " .. (IsMarkedForSale(self.id) and "unmark" or "mark to sell"), 0.6, 0.6, 0.6)
         end)
       end)
       row:SetScript("OnLeave", GameTooltip_Hide)
@@ -104,7 +104,8 @@ function RefreshLedger()
     end
     row.id = e.id
     row.icon:SetTexture(ItemIcon(e.id))
-    row.name:SetText(e.name .. (IsMarkedForSale(e.id) and "  |cffffd100(safe to sell)|r" or ""))
+    local mark = MarkOf(e.id)
+    row.name:SetText(e.name .. (mark == "sell" and "  |cffffd100(to sell)|r" or mark == "destroy" and "  |cffff5555(to destroy)|r" or ""))
     local mine = 0
     local c = db.chars[CharKey()]
     if c then mine = ((c.bags or {})[e.id] or 0) + ((c.bank or {})[e.id] or 0) end
@@ -354,13 +355,12 @@ local function BuildLedger()
   local function DropSale()
     local kind, id = GetCursorInfo()
     if kind == "item" and id then ClearCursor(); ToggleForSale(id) return end
-    SetSellMode(not sellMode)
+    ToggleMarks()
   end
-  local sale = SmallButton(w, "Mark safe to sell", 150, DropSale, function(t)
-    t:AddLine("Mark safe to sell")
-    t:AddLine("Click, then click items in your bags to mark (or unmark) them. Works with bag addons. Click again or press Escape to stop.", 1, 1, 1, true)
-    t:AddLine("It's only a note in the item's tooltip, so you know later it's fine to vendor or sell. Nothing else changes.", 1, 1, 1, true)
-    t:AddLine("You can also drop an item here, right-click it in the list below, or hover it and press your Tradekeeper key (Key Bindings > AddOns).", 0.6, 0.6, 0.6, true)
+  local sale = SmallButton(w, "Marked items", 150, DropSale, function(t)
+    t:AddLine("Marked items")
+    t:AddLine("Your lists of things to sell and to destroy. At a vendor Tradekeeper offers to sell and destroy them (only when you click).", 1, 1, 1, true)
+    t:AddLine("Drop an item here to mark it to sell, right-click it in the list below, or hover it and press your Tradekeeper key (Key Bindings > AddOns).", 0.6, 0.6, 0.6, true)
   end)
   w.saleButton = sale
   sale:SetPoint("TOPRIGHT", w, "TOPRIGHT", -PAD, y + 1)
@@ -402,7 +402,9 @@ local function ItemMenu(id)
   if MenuUtil and MenuUtil.CreateContextMenu then
     MenuUtil.CreateContextMenu(UIParent, function(_, root)
       root:CreateTitle(name)
-      root:CreateButton(IsMarkedForSale(id) and "Unmark safe to sell" or "Mark safe to sell", function() Safely("safe to sell", ToggleForSale, id) end)
+      local mark = MarkOf(id)
+      root:CreateButton(mark == "sell" and "Unmark (to sell)" or "Mark to sell", function() Safely("marks", ToggleForSale, id) end)
+      root:CreateButton(mark == "destroy" and "Unmark (to destroy)" or "Mark to destroy", function() Safely("marks", ToggleDestroy, id) end)
       if cdb.stock[id] then
         root:CreateButton("Remove stock target (" .. cdb.stock[id] .. ")", function() Safely("stock target", function()
           cdb.stock[id] = nil
@@ -434,14 +436,23 @@ end
 -- Key binding (Key Bindings > AddOns > Tradekeeper): hover any item, press the key.
 -- Works with any bag addon, since it only reads the tooltip.
 _G.BINDING_HEADER_TRADEKEEPER = "Tradekeeper"
-_G.BINDING_NAME_TRADEKEEPER_MARKSALE = "Mark hovered item safe to sell"
+_G.BINDING_NAME_TRADEKEEPER_MARKSALE = "Mark hovered item to sell"
+_G.BINDING_NAME_TRADEKEEPER_MARKDESTROY = "Mark hovered item to destroy"
+_G.BINDING_NAME_TRADEKEEPER_MARKS = "Open Marked Items"
 _G.BINDING_NAME_TRADEKEEPER_ITEMMENU = "Tradekeeper menu for hovered item"
 _G.TradekeeperMarkHovered = function()
-  Safely("safe to sell", function()
+  Safely("marks", function()
     local id = HoveredItem()
     if id then ToggleForSale(id) else Print("Hover an item first.") end
   end)
 end
+_G.TradekeeperMarkHoveredDestroy = function()
+  Safely("marks", function()
+    local id = HoveredItem()
+    if id then ToggleDestroy(id) else Print("Hover an item first.") end
+  end)
+end
+_G.TradekeeperToggleMarks = function() Safely("marks", ToggleMarks) end
 _G.TradekeeperMenuHovered = function()
   Safely("item menu", function()
     local id = HoveredItem()
@@ -460,10 +471,11 @@ if type(HandleModifiedItemClick) == "function" then
   end)
 end
 
--- Marking mode: click items in your bags to mark them safe to sell. Bag addons
+-- Marking mode: click items in your bags to mark them (to sell or to destroy). Bag addons
 -- pick items up the same way the game's bags do, so this works with them too:
 -- whatever you pick up gets marked and goes straight back.
 sellMode = false
+markMode = nil -- "sell" | "destroy" while marking
 local banner
 local function Banner()
   if banner then return banner end
@@ -479,17 +491,17 @@ local function Banner()
   end
   local text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   text:SetPoint("CENTER")
-  text:SetText(IconTag(16) .. " Click items in your bags to mark them safe to sell")
+  b.text = text
   local sub = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   sub:SetPoint("TOP", b, "BOTTOM", 0, -2)
   sub:SetText("Click here or press Escape when you're done")
-  b:SetScript("OnClick", function() SetSellMode(false) end)
+  b:SetScript("OnClick", function() SetMarkMode(nil) end)
   b:EnableKeyboard(true)
   b:SetPropagateKeyboardInput(true)
   b:SetScript("OnKeyDown", function(self, key)
     if key == "ESCAPE" then
       self:SetPropagateKeyboardInput(false)
-      SetSellMode(false)
+      SetMarkMode(nil)
       C_Timer.After(0, function() self:SetPropagateKeyboardInput(true) end)
     end
   end)
@@ -498,20 +510,25 @@ local function Banner()
   return b
 end
 
-function SetSellMode(on)
-  if on and InCombatLockdown() then return Print("Not in combat.") end
-  sellMode = on and true or false
-  Banner():SetShown(sellMode)
-  if ledger and ledger.saleButton then
-    ledger.saleButton:SetText(sellMode and "Done marking" or "Mark safe to sell")
+-- kind: "sell", "destroy" or nil (stop)
+function SetMarkMode(kind)
+  if kind and InCombatLockdown() then return Print("Not in combat.") end
+  markMode = kind
+  sellMode = kind ~= nil
+  local b = Banner()
+  if kind then
+    b.text:SetText(IconTag(16) .. " Click items in your bags to mark them " .. MARK_KINDS[kind].color .. MARK_KINDS[kind].label .. "|r")
   end
+  b:SetShown(sellMode)
+  if ns.RefreshMarks then Safely("marks", ns.RefreshMarks) end
 end
+function SetSellMode(on) SetMarkMode(on and "sell" or nil) end
 
 local function OnPickup(bag, slot)
   if not sellMode then return end
   local id = GetItemIDAt(bag, slot)
   if CursorHasItem() then ClearCursor() end
-  if id then Safely("safe to sell", ToggleForSale, id) end
+  if id then Safely("marks", ToggleMark, id, markMode or "sell") end
 end
 if C_Container and C_Container.PickupContainerItem then
   hooksecurefunc(C_Container, "PickupContainerItem", OnPickup)
@@ -523,12 +540,13 @@ end
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
     if sellMode and tooltip == GameTooltip and data and data.id then
-      tooltip:AddLine("Click to " .. (IsMarkedForSale(data.id) and "unmark" or "mark") .. " safe to sell", 0.25, 1, 0.25)
+      local kind = markMode or "sell"
+      tooltip:AddLine("Click to " .. (MarkOf(data.id) == kind and "unmark" or ("mark " .. MARK_KINDS[kind].label)), 0.25, 1, 0.25)
     end
   end)
 end
 
-_G.BINDING_NAME_TRADEKEEPER_SELLMODE = "Start or stop marking items safe to sell"
+_G.BINDING_NAME_TRADEKEEPER_SELLMODE = "Start or stop marking items to sell"
 _G.TradekeeperToggleSellMode = function() Safely("sell mode", function() SetSellMode(not sellMode) end) end
 
 ns.stamps = ns.stamps or {}

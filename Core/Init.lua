@@ -85,8 +85,9 @@ DEFAULTS = {
   guildStock = true,      -- guild bank button tops stock targets up from the open tab
   guildOutgrown = true,   -- guild bank button deposits outgrown mats (per profession)
   guildAbove = true,      -- guild bank button deposits too-high mats (per profession)
-  sellTooltip = true,     -- show your "safe to sell" marks in tooltips
-  sellButton = true,      -- coin button in the menu: click items in your bags to mark them
+  sellTooltip = true,     -- show your sell / destroy marks in tooltips
+  sellButton = true,      -- coin button in the menu: the Marked Items window
+  vendorAsk = true,       -- at a vendor, open Marked Items when marked things are in your bags
   bagClickMenu = true,    -- Ctrl + Alt + right-click a bag item: Tradekeeper's item menu
   quiet = false,          -- hide the summary message
   allProfTabs = false,    -- menu shows tabs for professions you don't have too
@@ -96,7 +97,8 @@ DEFAULTS = {
   showErrors = false,     -- also mention errors in chat (always saved for /tk bug)
   overrides = {},         -- [itemID] = "bags" | "bank"
   blacklist = {},         -- [itemID] = true, never moved
-  forSale = {},           -- [itemID] = true, you marked it safe to sell (just a note)
+  forSale = {},           -- [itemID] = true, marked to sell (sold at a vendor when you click Sell)
+  toDestroy = {},         -- [itemID] = true, marked to destroy (only when you click Destroy)
   ranges = {},            -- [itemID] = { min, max } (your edits)
 }
 
