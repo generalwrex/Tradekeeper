@@ -8,6 +8,7 @@ Part of the Keeper family, alongside [Scrollkeeper](https://github.com/generalwr
 
 - **Sorts on bank open** using your real recipes: usable mats to bags, outgrown (gray recipes only) and too-high (unlearned recipes only) to the bank.
 - **Per-profession settings** from the profession tabs in the menu, with "Apply to all".
+- **Bank layout** (`/tk layout`): painted areas per profession or item list (any bags, any number), keep-clear areas, pinned slots; deposits follow it, optional rearranging of the bank, Tidy bank now.
 - **Get Mats** on profession windows: pull a recipe's reagents from the bank or the open guild bank tab.
 - **Stock targets** and the **Keeper's Ledger**: keep a set amount in your bags, and see your mats across characters (fuzzy search, tooltip counts).
 - **Guild bank tab**: deposit outgrown/too-high mats into the open tab and restock from it, on click only.

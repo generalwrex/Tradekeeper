@@ -412,6 +412,19 @@ local function ItemMenu(id)
       elseif CanStock(id) then
         root:CreateButton("Keep 20 in bags (stock target)", function() Safely("stock target", AddStock, id, 20) end)
       end
+      -- bank layout: put it on an area's list
+      local zones = Layout().zones
+      if #zones > 0 then
+        local sub = root:CreateButton("Bank area")
+        for _, z in ipairs(zones) do
+          local listed = z.items[id]
+          sub:CreateButton((listed and "Take off " or "Add to ") .. ZoneLabel(z), function() Safely("bank area", function()
+            z.items[id] = (not listed) or nil
+            Print(name .. (listed and " taken off " or " now goes to ") .. ZoneLabel(z) .. ".")
+            if ns.RefreshLayout then ns.RefreshLayout() end
+          end) end)
+        end
+      end
     end)
   else
     ToggleForSale(id)
@@ -519,4 +532,4 @@ _G.BINDING_NAME_TRADEKEEPER_SELLMODE = "Start or stop marking items safe to sell
 _G.TradekeeperToggleSellMode = function() Safely("sell mode", function() SetSellMode(not sellMode) end) end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Ledger.lua"] = "3.0.9"
+ns.stamps["UI/Ledger.lua"] = "3.0.10"

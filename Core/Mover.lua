@@ -17,7 +17,7 @@ function StopRun(reason)
   forceBankAll, forceRestore = nil, nil
   if not run then return end
   -- Only say something when something moved (or something stopped it)
-  local moved = run.deposited + run.withdrawn + run.tidied + run.stacked + run.stocked > 0
+  local moved = run.deposited + run.withdrawn + run.tidied + run.stacked + run.stocked + run.arranged > 0
   if (moved and not db.quiet) or reason then
     local parts = {}
     if run.deposited > 0 then parts[#parts + 1] = "put " .. run.deposited .. " in the bank" end
@@ -25,6 +25,7 @@ function StopRun(reason)
     if run.tidied > 0 then parts[#parts + 1] = "moved " .. run.tidied .. " into your reagent bag" end
     if run.stacked > 0 then parts[#parts + 1] = "stacked " .. run.stacked end
     if run.stocked > 0 then parts[#parts + 1] = "topped up stock targets (" .. run.stocked .. " moves)" end
+    if run.arranged > 0 then parts[#parts + 1] = "rearranged " .. run.arranged .. " in the bank" end
     local msg = #parts > 0 and (table.concat(parts, ", ") .. ".") or ""
     if moved and run.deposited > 0 and next(cdb.stashed) then
       msg = msg .. " Bank All is holding some: Restore or /tk restore gets them back."
@@ -33,6 +34,8 @@ function StopRun(reason)
     Print(msg)
   end
   run = nil
+  if SnapshotBankSlots then Safely("bank slots", SnapshotBankSlots) end
+  if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
   if ns.UpdateButton then ns.UpdateButton() end
   if ns.RefreshLedger then Safely("ledger", ns.RefreshLedger) end
 end
@@ -79,12 +82,20 @@ function Step()
   if not bankOpen then return StopRun("Bank closed early.") end
   if run.moves >= 400 then return StopRun("Stopped after 400 moves.") end
 
+  -- Tidy bank: only the rearranging
+  if run.layoutOnly then
+    local res = RearrangeStep(true)
+    if res == "wait" then return end
+    if res then run.moves = run.moves + 1; run.arranged = run.arranged + 1; return end
+    return StopRun()
+  end
+
   local bags, bank = BagIDs(), BankIDs()
   local special = db.useReagentBag
   local jobs = {
     { from = bags, to = DepositBankIDs(), dest = "bank", count = "deposited",
       full = "No room left in your chosen bank bags.",
-      opts = { special = true, normal = true, keepOrder = next(db.bankBags) ~= nil } },
+      opts = { special = true, normal = true, keepOrder = next(db.bankBags) ~= nil, layout = true } },
     { from = bank, to = bags, dest = "bags", count = "withdrawn",
       full = "No room left in your bags (check the bag space settings).",
       opts = { special = special, normal = db.useNormalBags or not special, reserve = db.keepFree } },
@@ -134,6 +145,12 @@ function Step()
       msgs[#msgs + 1] = job.full
     end
   end
+  -- Then: put what's already in the bank where your layout says (full sorts only)
+  if not run.line and not forceRestore then
+    local res = RearrangeStep()
+    if res == "wait" then return end
+    if res then run.moves = run.moves + 1; run.arranged = run.arranged + 1; return end
+  end
   -- Last: merge half-stacks of the same mat in your bags
   if db.stackBags and not forceBankAll then
     local res = StackStep()
@@ -153,7 +170,7 @@ function StockStep()
       local from, to, want, opts
       if have > target then
         from, to, want = BagIDs(), DepositBankIDs(), have - target
-        opts = { special = true, normal = true }
+        opts = { special = true, normal = true, layout = true }
       elseif have < target then
         from, to, want = AllBankIDs(), BagIDs(), target - have
         opts = { special = db.useReagentBag, normal = true, reserve = db.keepFree }
@@ -217,6 +234,14 @@ function Swap(manual, all, restore, opts)
     if manual then Print("Can't move items in combat.") end
     return
   end
+  if opts.layoutOnly then
+    if run then return end
+    run = { moves = 0, deposited = 0, withdrawn = 0, tidied = 0, stacked = 0, stocked = 0, arranged = 0, skip = {}, tries = 0, layoutOnly = true }
+    ticker = C_Timer.NewTicker(0.15, function()
+      if not Safely("moving items", Step) then StopRun("Stopped after an error.") end
+    end)
+    return
+  end
   local skill = GetProfSkill(ENCHANTING_LINE) or 0
   local any
   for line in pairs(MyProfessions()) do if PROFESSIONS[line] and ProfOn(line) then any = true end end
@@ -262,7 +287,7 @@ function Swap(manual, all, restore, opts)
     Print("Open your profession windows once so I can read your recipes.")
   end
   bestRod = FindBestRod(true)
-  run = { skill = skill, moves = 0, deposited = 0, withdrawn = 0, tidied = 0, stacked = 0, stocked = 0, skip = {}, tries = 0,
+  run = { skill = skill, moves = 0, deposited = 0, withdrawn = 0, tidied = 0, stacked = 0, stocked = 0, arranged = 0, skip = {}, tries = 0,
     line = not opts.stockOnly and opts.line or nil, lines = not opts.stockOnly and opts.lines or nil, stockOnly = opts.stockOnly or nil }
   ticker = C_Timer.NewTicker(0.15, function()
     if not Safely("moving items", Step) then StopRun("Stopped after an error.") end
@@ -271,4 +296,4 @@ end
 ns.Swap = Swap
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Mover.lua"] = "3.0.9"
+ns.stamps["Core/Mover.lua"] = "3.0.10"

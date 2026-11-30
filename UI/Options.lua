@@ -208,4 +208,4 @@ function OpenOptions()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Options.lua"] = "3.0.9"
+ns.stamps["UI/Options.lua"] = "3.0.10"

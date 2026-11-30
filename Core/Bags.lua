@@ -136,6 +136,8 @@ end
 -- opts.special: may use reagent/enchanting bags; opts.normal: may use normal bags;
 -- opts.reserve: keep at least this many normal slots free. Returns bag, slot, room (room set = partial stack)
 function FindDest(id, list, opts, srcBag, srcSlot)
+  -- deposits follow your bank layout when you have one
+  if opts.layout and LayoutOn and LayoutOn() then return LayoutDest(id, list, opts, srcBag, srcSlot) end
   local maxStack = MaxStack(id)
   local order = { reagent = 1, special = 2, normal = 3 }
   local bags = {}
@@ -213,4 +215,4 @@ function AnyBagLocked()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Bags.lua"] = "3.0.9"
+ns.stamps["Core/Bags.lua"] = "3.0.10"

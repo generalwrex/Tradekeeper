@@ -1,0 +1,723 @@
+-- Tradekeeper by generalwrex. Created 2026-11-30.
+-- Read the LICENSE file before using any of this code.
+-- Tradekeeper: UI/Layout.lua
+-- The Bank Layout window: paint areas on a map of your bank bags, give each one a
+-- profession or a list of items, pin items to exact slots.
+
+local ADDON, ns = ...
+ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
+setfenv(1, ns.env)
+
+local W, H = 640, 520
+local LEFT_W = 196
+local GRID_X, GRID_Y, GRID_W, GRID_H = 228, -118, 392, 236
+local ZONE_ROWS = 9
+local CELL_MAX = 30
+
+local layoutWindow
+local selectedTab, selectedZone, brush = 1, nil, "slot"
+local dragging -- "paint" | "erase" while a mouse button is held over the grid
+
+local function ItemIcon(id)
+  return (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id))
+    or (GetItemIcon and GetItemIcon(id)) or "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
+-- Bank bags you have (sizes seen at the bank; the first two until then)
+local function Tabs()
+  local list, sizes = {}, db.bankSizes or {}
+  if next(sizes) then
+    for i = 1, 12 do if (sizes[i] or 0) > 0 then list[#list + 1] = i end end
+  else
+    list = { 1, 2 }
+  end
+  return list
+end
+
+local function TabSize(tab)
+  local snap = cdb.bankSlots and cdb.bankSlots[tab]
+  return (db.bankSizes and db.bankSizes[tab]) or (snap and snap.n) or (tab == 1 and 48 or 8)
+end
+
+local function SnapItem(tab, slot)
+  if bankOpen then
+    local bag = BagOfTab(tab)
+    if bag then return GetItemIDAt(bag, slot) end
+  end
+  local snap = cdb.bankSlots and cdb.bankSlots[tab]
+  return snap and snap[slot]
+end
+
+------------------------------------------------------------------------
+-- Painting
+------------------------------------------------------------------------
+-- Every slot the brush covers when it touches this one
+local function BrushSlots(tab, slot)
+  local n, cols = TabSize(tab), LayoutColumns(tab)
+  local out = {}
+  if brush == "bag" then
+    for s = 1, n do out[#out + 1] = s end
+  elseif brush == "row" then
+    local first = math.floor((slot - 1) / cols) * cols + 1
+    for s = first, math.min(n, first + cols - 1) do out[#out + 1] = s end
+  elseif brush == "column" then
+    for s = ((slot - 1) % cols) + 1, n, cols do out[#out + 1] = s end
+  else
+    out[1] = slot
+  end
+  return out
+end
+
+local function Apply(tab, slot, how)
+  if brush == "pin" then
+    local key = SlotKey(tab, slot)
+    if how == "erase" then
+      local id = PinnedAt(key)
+      if id then PinItem(id, nil) end
+    else
+      local cursorType, cursorID = GetCursorInfo()
+      local id = (cursorType == "item" and cursorID) or SnapItem(tab, slot)
+      if cursorType == "item" then ClearCursor() end
+      if not id then
+        Print("Pin: drop an item on the slot, or click a slot that has the item in it.")
+      elseif PinnedAt(key) == id then
+        PinItem(id, nil)
+      else
+        PinItem(id, tab, slot)
+      end
+    end
+  else
+    if how == "paint" and not selectedZone then
+      Print("Make an area first (New area), then paint with it.")
+      return
+    end
+    for _, s in ipairs(BrushSlots(tab, slot)) do PaintSlot(tab, s, how == "paint" and selectedZone or nil) end
+  end
+  RefreshLayout()
+end
+
+------------------------------------------------------------------------
+-- The window
+------------------------------------------------------------------------
+local function Toggle(parent, label, get, set, tip)
+  local row = ToggleRow(parent, nil, label, tip, function() RefreshLayout() end)
+  row.get, row.set = get, set
+  return row
+end
+
+local function BuildItemsPopup(w)
+  local p = CreateFrame("Frame", "TradekeeperLayoutItems", w, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  p:SetPoint("TOPLEFT", w, "TOPLEFT", GRID_X - 6, GRID_Y + 30)
+  p:SetSize(GRID_W + 12, 300)
+  p:SetFrameLevel((w:GetFrameLevel() or 1) + 20)
+  p:EnableMouse(true)
+  if p.SetBackdrop then
+    p:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    p:SetBackdropColor(0.05, 0.05, 0.06, 0.98)
+    p:SetBackdropBorderColor(1, 0.82, 0, 1)
+  end
+  p:Hide()
+  p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  p.title:SetPoint("TOPLEFT", 12, -10)
+  p.title:SetWidth(300)
+  p.title:SetJustifyH("LEFT")
+  local done = SmallButton(p, "Done", 60, function() p:Hide() end, nil, 20)
+  done:SetPoint("TOPRIGHT", -8, -6)
+
+  local function AddItem(id)
+    local z = selectedZone and ZoneByID(selectedZone)
+    if not (z and id) then return end
+    z.items[id] = true
+    RefreshLayout()
+  end
+
+  local drop = SmallButton(p, "Drop an item here", 130, function()
+    local t, id = GetCursorInfo()
+    if t == "item" then AddItem(id); ClearCursor() end
+  end, function(t)
+    t:AddLine("Add an item to this area's list")
+    t:AddLine("Pick up any item (from your bags or bank) and drop it here. Listed items go to this area before anything else.", 1, 1, 1, true)
+  end, 22)
+  drop:SetPoint("TOPLEFT", 10, -32)
+  drop:SetScript("OnReceiveDrag", function()
+    local t, id = GetCursorInfo()
+    if t == "item" then AddItem(id); ClearCursor() end
+  end)
+
+  -- or type a name (fuzzy, from your mats, recipes and what's in your bank)
+  local find = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
+  find:SetSize(150, 20)
+  find:SetPoint("LEFT", drop, "RIGHT", 14, 0)
+  find:SetAutoFocus(false)
+  local hint = find:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  hint:SetPoint("LEFT", 4, 0)
+  hint:SetText("or type a name...")
+  local pick = CreateFrame("Frame", nil, p, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  pick:SetPoint("TOPLEFT", find, "BOTTOMLEFT", -6, -2)
+  pick:SetSize(230, 4)
+  pick:SetFrameLevel((p:GetFrameLevel() or 1) + 10)
+  if pick.SetBackdrop then
+    pick:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    pick:SetBackdropColor(0.05, 0.05, 0.06, 0.98)
+    pick:SetBackdropBorderColor(1, 0.82, 0, 1)
+  end
+  pick:Hide()
+  pick.rows = {}
+  for i = 1, 8 do
+    local row = CreateFrame("Button", nil, pick)
+    row:SetSize(222, 18)
+    row:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 18)
+    local hl = row:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.1)
+    row.icon = row:CreateTexture(nil, "ARTWORK"); row.icon:SetSize(16, 16); row.icon:SetPoint("LEFT", 2, 0)
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.name:SetPoint("LEFT", row.icon, "RIGHT", 4, 0)
+    row.name:SetWidth(196); row.name:SetJustifyH("LEFT")
+    row:SetScript("OnClick", function(self)
+      Safely("layout items", AddItem, self.id)
+      find:SetText(""); find:ClearFocus(); pick:Hide()
+    end)
+    pick.rows[i] = row
+  end
+  local function Candidates()
+    local ids = {}
+    if LedgerTotals then for id in pairs(LedgerTotals()) do ids[id] = true end end
+    for _, d in pairs(cdb.prof or {}) do for id in pairs(d.all or {}) do ids[id] = true end end
+    for line, c in pairs(db.profCache or {}) do
+      if KnowsProfession(line) then for id in pairs(c.all or {}) do ids[id] = true end end
+    end
+    for _, t in pairs(cdb.bankSlots or {}) do
+      for slot = 1, (t.n or 0) do if t[slot] then ids[t[slot]] = true end end
+    end
+    return ids
+  end
+  local function UpdatePick()
+    local q = (find:GetText() or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    hint:SetShown(q == "")
+    if q == "" then pick:Hide() return end
+    local found = {}
+    for id in pairs(Candidates()) do
+      local name = ItemName(id)
+      if name and not name:find("^item:") then
+        local score = FuzzyScore(name, q)
+        if score then found[#found + 1] = { id = id, name = name, score = score } end
+      end
+    end
+    table.sort(found, function(a, b)
+      if a.score ~= b.score then return a.score < b.score end
+      return a.name < b.name
+    end)
+    for i, row in ipairs(pick.rows) do
+      local e = found[i]
+      row.id = e and e.id
+      row:SetShown(e ~= nil)
+      if e then row.icon:SetTexture(ItemIcon(e.id)); row.name:SetText(e.name) end
+    end
+    local n = math.min(#found, #pick.rows)
+    if n == 0 then pick:Hide() return end
+    pick:SetHeight(8 + n * 18)
+    pick:Show()
+  end
+  find:SetScript("OnTextChanged", function() Safely("layout find", UpdatePick) end)
+  find:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus(); pick:Hide() end)
+  find:SetScript("OnEnterPressed", function(self)
+    local first = pick:IsShown() and pick.rows[1].id
+    if first then Safely("layout items", AddItem, first) end
+    self:SetText(""); self:ClearFocus(); pick:Hide()
+  end)
+  find:SetScript("OnEditFocusLost", function()
+    C_Timer.After(0.25, function() if not find:HasFocus() then pick:Hide() end end)
+  end)
+  p.find, p.pick = find, pick
+
+  -- the list (click x to take one off; mouse wheel scrolls)
+  p.rows, p.offset = {}, 0
+  local LIST_ROWS = 12
+  for i = 1, LIST_ROWS do
+    local row = CreateFrame("Button", nil, p)
+    row:SetSize(GRID_W - 10, 18)
+    row:SetPoint("TOPLEFT", 12, -64 - (i - 1) * 18)
+    local stripe = row:CreateTexture(nil, "BACKGROUND"); stripe:SetAllPoints()
+    stripe:SetColorTexture(1, 1, 1, i % 2 == 0 and 0.04 or 0.08)
+    row.icon = row:CreateTexture(nil, "ARTWORK"); row.icon:SetSize(16, 16); row.icon:SetPoint("LEFT", 2, 0)
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+    row.name:SetWidth(300); row.name:SetJustifyH("LEFT")
+    row.x = SmallButton(row, "x", 20, function(self)
+      local z = selectedZone and ZoneByID(selectedZone)
+      local id = self:GetParent().id
+      if z and id then z.items[id] = nil; RefreshLayout() end
+    end, nil, 16)
+    row.x:SetPoint("RIGHT", -2, 0)
+    row:SetScript("OnEnter", function(self)
+      if not self.id then return end
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetItemByID(self.id); GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", GameTooltip_Hide)
+    p.rows[i] = row
+  end
+  p.empty = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  p.empty:SetPoint("TOPLEFT", 14, -68)
+  p.empty:SetWidth(GRID_W - 20); p.empty:SetJustifyH("LEFT")
+  p.empty:SetText("Nothing on the list yet. Listed items go here first, even ones no profession of yours uses.")
+  p:EnableMouseWheel(true)
+  p:SetScript("OnMouseWheel", function(self, delta)
+    self.offset = math.max(0, (self.offset or 0) - delta)
+    RefreshLayout()
+  end)
+  function p:Refresh()
+    local z = selectedZone and ZoneByID(selectedZone)
+    if not z then self:Hide() return end
+    self.title:SetText("Items for |cffffffff" .. ZoneLabel(z) .. "|r")
+    local list = {}
+    for id in pairs(z.items) do list[#list + 1] = { id = id, name = ItemName(id) } end
+    table.sort(list, function(a, b) return a.name < b.name end)
+    self.offset = math.min(self.offset or 0, math.max(0, #list - #self.rows))
+    for i, row in ipairs(self.rows) do
+      local e = list[i + self.offset]
+      row.id = e and e.id
+      row:SetShown(e ~= nil)
+      if e then row.icon:SetTexture(ItemIcon(e.id)); row.name:SetText(e.name) end
+    end
+    self.empty:SetShown(#list == 0)
+  end
+  return p
+end
+
+local function BuildLayout()
+  local ok, w = pcall(CreateFrame, "Frame", "TradekeeperLayout", UIParent, "PortraitFrameTemplate")
+  if not (ok and w) then
+    w = CreateFrame("Frame", "TradekeeperLayout", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    if w.SetBackdrop then
+      w:SetBackdrop({ edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", edgeSize = 24,
+        insets = { left = 6, right = 6, top = 6, bottom = 6 } })
+    end
+    local close = CreateFrame("Button", nil, w, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -4, -4)
+  end
+  if w.SetTitle then w:SetTitle("Tradekeeper Bank Layout") end
+  if w.SetPortraitToAsset then w:SetPortraitToAsset(ICON)
+  elseif w.SetPortraitTextureRaw then w:SetPortraitTextureRaw(ICON) end
+  w:SetSize(W, H)
+  w:SetPoint("CENTER")
+  TopWindow(w)
+  w:SetMovable(true)
+  w:EnableMouse(true)
+  w:RegisterForDrag("LeftButton")
+  w:SetScript("OnDragStart", w.StartMoving)
+  w:SetScript("OnDragStop", w.StopMovingOrSizing)
+  w:SetClampedToScreen(true)
+  w:Hide()
+  local base = w:CreateTexture(nil, "BACKGROUND", nil, -7)
+  base:SetPoint("TOPLEFT", 2, -2)
+  base:SetPoint("BOTTOMRIGHT", -2, 2)
+  themed.bases[base] = true
+  themed.windows[w] = true
+  themed.roots[w] = true
+  tinsert(UISpecialFrames, "TradekeeperLayout")
+  w:HookScript("OnShow", function()
+    Safely("theme", ApplyTheme)
+    if bankOpen then Safely("bank slots", SnapshotBankSlots) end
+    RefreshLayout()
+  end)
+  w:HookScript("OnHide", function() dragging = nil end)
+
+  -- Left: areas
+  local areasTitle = w:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  areasTitle:SetPoint("TOPLEFT", 18, -66)
+  areasTitle:SetText("Areas")
+  w.zoneRows = {}
+  for i = 1, ZONE_ROWS do
+    local row = CreateFrame("Button", nil, w)
+    row:SetSize(LEFT_W, 20)
+    row:SetPoint("TOPLEFT", 16, -84 - (i - 1) * 21)
+    local stripe = row:CreateTexture(nil, "BACKGROUND"); stripe:SetAllPoints()
+    themed.stripes[stripe] = true
+    row.sel = row:CreateTexture(nil, "BORDER"); row.sel:SetAllPoints(); row.sel:SetColorTexture(1, 0.82, 0, 0.22)
+    local hl = row:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
+    row.swatch = row:CreateTexture(nil, "ARTWORK"); row.swatch:SetSize(12, 12); row.swatch:SetPoint("LEFT", 5, 0)
+    row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.label:SetPoint("LEFT", row.swatch, "RIGHT", 6, 0)
+    row.label:SetWidth(130); row.label:SetJustifyH("LEFT")
+    row.count = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    row.count:SetPoint("RIGHT", -6, 0)
+    row:SetScript("OnClick", function(self)
+      selectedZone = self.zoneID
+      if brush == "pin" then brush = "slot" end
+      RefreshLayout()
+    end)
+    row:SetScript("OnEnter", function(self)
+      local z = self.zoneID and ZoneByID(self.zoneID)
+      if not z then return end
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(ZoneLabel(z))
+      GameTooltip:AddLine(z.line and ("Mats " .. ProfName(z.line) .. " uses go here.") or "No profession.", 1, 1, 1, true)
+      local n = 0
+      for _ in pairs(z.items) do n = n + 1 end
+      if n > 0 then GameTooltip:AddLine(n .. " listed item" .. (n == 1 and "" or "s") .. " go here first.", 1, 1, 1, true) end
+      if not z.line and n == 0 then GameTooltip:AddLine("Nothing is put here: it stays clear for your own things.", 0.6, 0.6, 0.6, true) end
+      GameTooltip:AddLine(ZoneSize(z.id) .. " slots painted", 0.6, 0.6, 0.6)
+      GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", GameTooltip_Hide)
+    w.zoneRows[i] = row
+  end
+  w.zoneMore = w:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  w.zoneMore:SetPoint("TOPLEFT", 18, -84 - ZONE_ROWS * 21)
+  w.zoneMore:SetWidth(LEFT_W); w.zoneMore:SetJustifyH("LEFT")
+  w.zoneMore:SetText("No areas yet. Make one, then paint the bank.")
+
+  local y0 = -84 - ZONE_ROWS * 21 - 4
+  local newZone = SmallButton(w, "New area", 96, function()
+    local z = NewZone(SelectedProf and SelectedProf() or nil)
+    selectedZone = z.id
+    if brush == "pin" then brush = "slot" end
+    RefreshLayout()
+  end, function(t)
+    t:AddLine("New area")
+    t:AddLine("Starts on the profession picked in the menu. Make as many as you like, in any bank bags; a profession can have several.", 1, 1, 1, true)
+  end)
+  newZone:SetPoint("TOPLEFT", 16, y0)
+  w.delete = SmallButton(w, "Delete", 96, function()
+    if not selectedZone then return end
+    DeleteZone(selectedZone)
+    selectedZone = nil
+    RefreshLayout()
+  end, function(t)
+    t:AddLine("Delete this area")
+    t:AddLine("Its slots go back to being free. Nothing in the bank moves.", 1, 1, 1, true)
+  end)
+  w.delete:SetPoint("LEFT", newZone, "RIGHT", 4, 0)
+
+  -- The selected area: name, profession, its item list
+  local nameBox = CreateFrame("EditBox", nil, w, "InputBoxTemplate")
+  nameBox:SetSize(LEFT_W - 8, 20)
+  nameBox:SetPoint("TOPLEFT", 22, y0 - 30)
+  nameBox:SetAutoFocus(false)
+  nameBox:SetMaxLetters(24)
+  local nameHint = nameBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  nameHint:SetPoint("LEFT", 4, 0)
+  nameHint:SetText("name (optional)")
+  nameBox:SetScript("OnTextChanged", function(self, user)
+    nameHint:SetShown((self:GetText() or "") == "")
+    if not user then return end
+    local z = selectedZone and ZoneByID(selectedZone)
+    if z then z.name = self:GetText(); RefreshLayout() end
+  end)
+  nameBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+  nameBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  w.nameBox = nameBox
+
+  -- Profession: click for the next one, right-click for the one before ("none" is one of them)
+  w.profButton = SmallButton(w, "Profession", LEFT_W, nil, function(t)
+    t:AddLine("Profession")
+    t:AddLine("Mats this profession uses go to this area. Click for the next one, right-click for the one before. \"No profession\" = only the items on its list (or nothing: keeps it clear).", 1, 1, 1, true)
+  end)
+  w.profButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  w.profButton:SetScript("OnClick", function(_, mouse)
+    Safely("layout profession", function()
+      local z = selectedZone and ZoneByID(selectedZone)
+      if not z then return end
+      local list = { false }
+      for _, line in ipairs(PROF_ORDER) do list[#list + 1] = line end
+      local at = 1
+      for i, v in ipairs(list) do if v == (z.line or false) then at = i end end
+      at = ((at - 1 + (mouse == "RightButton" and -1 or 1)) % #list) + 1
+      z.line = list[at] or nil
+      RefreshLayout()
+    end)
+  end)
+  w.profButton:SetPoint("TOPLEFT", 16, y0 - 56)
+
+  w.itemsButton = SmallButton(w, "Items on its list", LEFT_W, function()
+    if not selectedZone then return end
+    w.items:SetShown(not w.items:IsShown())
+    RefreshLayout()
+  end, function(t)
+    t:AddLine("Items on its list")
+    t:AddLine("Any items you name go to this area first, before its profession's mats. Works for things that aren't mats too.", 1, 1, 1, true)
+  end)
+  w.itemsButton:SetPoint("TOPLEFT", 16, y0 - 82)
+
+  -- Right: bank bags
+  w.tabButtons = {}
+  for i = 1, 12 do
+    local b = SmallButton(w, TabName(i), 42, function()
+      selectedTab = i
+      RefreshLayout()
+    end, nil, 20)
+    w.tabButtons[i] = b
+  end
+
+  -- Brushes
+  local brushLabel = w:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  brushLabel:SetPoint("TOPLEFT", GRID_X, -94)
+  brushLabel:SetText("Brush:")
+  w.brushes = {}
+  local brushes = {
+    { "slot", "Slot", "Paint one slot at a time. Hold the button and drag to paint a lot." },
+    { "row", "Row", "Paint a whole row." },
+    { "column", "Column", "Paint a whole column." },
+    { "bag", "Bag", "Paint the whole bag in one click." },
+    { "pin", "Pin", "Pin an item to a slot: click a slot that has the item in it, or drop an item on a slot. It always goes back there. Click again (or right-click) to unpin." },
+  }
+  local prevB
+  for _, b in ipairs(brushes) do
+    local btn = SmallButton(w, b[2], 58, function()
+      brush = b[1]
+      RefreshLayout()
+    end, function(t)
+      t:AddLine(b[2])
+      t:AddLine(b[3], 1, 1, 1, true)
+    end, 20)
+    if prevB then btn:SetPoint("LEFT", prevB, "RIGHT", 2, 0) else btn:SetPoint("LEFT", brushLabel, "RIGHT", 6, 0) end
+    btn.key, btn.label = b[1], b[2]
+    w.brushes[#w.brushes + 1] = btn
+    prevB = btn
+  end
+
+  -- The grid (cells made as needed)
+  local grid = CreateFrame("Frame", nil, w)
+  grid:SetPoint("TOPLEFT", GRID_X, GRID_Y)
+  grid:SetSize(GRID_W, GRID_H)
+  w.grid, w.cells = grid, {}
+  w:SetScript("OnUpdate", function()
+    if dragging and IsMouseButtonDown and not IsMouseButtonDown() then dragging = nil end
+  end)
+
+  -- Columns (match how your bank window shows it)
+  local colRow = CreateFrame("Frame", nil, w)
+  colRow:SetSize(180, 22)
+  colRow:SetPoint("TOPLEFT", GRID_X, GRID_Y - GRID_H - 6)
+  local colLabel = colRow:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  colLabel:SetPoint("LEFT", 0, 0)
+  colLabel:SetText("Columns")
+  local minus = SmallButton(colRow, "-", 22, function()
+    local l = Layout()
+    l.cols[selectedTab] = math.max(1, LayoutColumns(selectedTab) - 1)
+    RefreshLayout()
+  end, nil, 18)
+  minus:SetPoint("LEFT", colLabel, "RIGHT", 8, 0)
+  w.colValue = colRow:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  w.colValue:SetPoint("LEFT", minus, "RIGHT", 6, 0)
+  local plus = SmallButton(colRow, "+", 22, function()
+    local l = Layout()
+    l.cols[selectedTab] = math.min(24, LayoutColumns(selectedTab) + 1)
+    RefreshLayout()
+  end, nil, 18)
+  plus:SetPoint("LEFT", w.colValue, "RIGHT", 6, 0)
+  colRow:EnableMouse(true)
+  colRow:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Columns")
+    GameTooltip:AddLine("Set this to match how your bank window (or bag addon) shows this bag, so rows and columns line up.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  colRow:SetScript("OnLeave", GameTooltip_Hide)
+  w.clearBag = SmallButton(w, "Clear bag", 80, function()
+    for s = 1, TabSize(selectedTab) do PaintSlot(selectedTab, s, nil) end
+    RefreshLayout()
+  end, function(t)
+    t:AddLine("Clear this bag")
+    t:AddLine("Unpaints every slot in this bag (pins stay).", 1, 1, 1, true)
+  end, 20)
+  w.clearBag:SetPoint("TOPRIGHT", w, "TOPLEFT", GRID_X + GRID_W, GRID_Y - GRID_H - 6)
+
+  -- Bottom: how it behaves
+  local by = -404
+  w.onRow = Toggle(w, "Use this layout",
+    function() return Layout().on end, function() local l = Layout(); l.on = not l.on end,
+    "Deposits go where you painted. Off: Tradekeeper uses the first free slot, like before.")
+  w.onRow:SetPoint("TOPLEFT", 16, by)
+  w.rearrangeRow = Toggle(w, "Rearrange my bank",
+    function() return Layout().rearrange end, function() local l = Layout(); l.rearrange = not l.rearrange end,
+    "Every sort also moves what's already in the bank into its area or pin, and things that don't belong out of painted areas. Off: only new deposits follow the layout (Tidy bank now still works).")
+  w.rearrangeRow:SetPoint("TOPLEFT", 16 + COL_W + 4, by)
+  w.fullRow = Toggle(w, "Area full: use free slots",
+    function() return Layout().full ~= "keep" end,
+    function() local l = Layout(); l.full = (l.full == "keep") and "free" or "keep" end,
+    "When a mat's areas are full, put it in a free slot (one no area owns). Off: keep it in your bags.")
+  w.fullRow:SetPoint("TOPLEFT", 16, by - ROW_H)
+  w.tidy = SmallButton(w, "Tidy bank now", 110, function() TidyBank(true) end, function(t)
+    t:AddLine("Tidy bank now")
+    t:AddLine("Moves what's in your bank to where the layout says. Only inside the bank, nothing comes out.", 1, 1, 1, true)
+  end, 20)
+  w.tidy:SetPoint("TOPLEFT", 16 + COL_W + 4, by - ROW_H)
+  w.copy = SmallButton(w, "Copy from", 80, function(self)
+    local others = OtherCharsWithLayout()
+    if #others == 0 then return Print("None of your other characters has a bank layout yet.") end
+    if MenuUtil and MenuUtil.CreateContextMenu then
+      MenuUtil.CreateContextMenu(self, function(_, root)
+        root:CreateTitle("Copy a bank layout from")
+        for _, o in ipairs(others) do
+          root:CreateButton(o.name, function() Safely("copy layout", function() CopyLayout(o.key); selectedZone = nil; RefreshLayout() end) end)
+        end
+      end)
+    else
+      CopyLayout(others[1].key); selectedZone = nil; RefreshLayout()
+    end
+  end, function(t)
+    t:AddLine("Copy from another character")
+    t:AddLine("Replaces this character's areas and pins with theirs. Each character keeps its own layout.", 1, 1, 1, true)
+  end, 20)
+  w.copy:SetPoint("LEFT", w.tidy, "RIGHT", 4, 0)
+
+  local help = w:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  help:SetPoint("BOTTOMLEFT", w, "BOTTOMLEFT", 18, 16)
+  help:SetWidth(W - 36)
+  help:SetJustifyH("LEFT")
+  help:SetText("Left-click or drag to paint, right-click to clear. A pin beats a listed item, a listed item beats a profession's area. Mats with no area only use free slots.")
+  w.help = help
+
+  w.items = BuildItemsPopup(w)
+  layoutWindow = w
+  return w
+end
+
+local function Cell(w, i)
+  local c = w.cells[i]
+  if c then return c end
+  c = CreateFrame("Button", nil, w.grid)
+  c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  c.bg = c:CreateTexture(nil, "BACKGROUND"); c.bg:SetAllPoints()
+  c.icon = c:CreateTexture(nil, "ARTWORK"); c.icon:SetPoint("TOPLEFT", 3, -3); c.icon:SetPoint("BOTTOMRIGHT", -3, 3)
+  c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  c.pin = c:CreateTexture(nil, "OVERLAY"); c.pin:SetSize(8, 8); c.pin:SetPoint("TOPRIGHT", -1, -1)
+  c.pin:SetColorTexture(1, 0.82, 0, 1)
+  local hl = c:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.18)
+  c:SetScript("OnMouseDown", function(self, mouse)
+    Safely("layout paint", function()
+      dragging = mouse == "RightButton" and "erase" or "paint"
+      Apply(selectedTab, self.slot, dragging)
+    end)
+  end)
+  c:SetScript("OnMouseUp", function() dragging = nil end)
+  c:SetScript("OnReceiveDrag", function(self)
+    Safely("layout pin", function()
+      local t, id = GetCursorInfo()
+      if t == "item" then ClearCursor(); PinItem(id, selectedTab, self.slot); RefreshLayout() end
+    end)
+  end)
+  c:SetScript("OnEnter", function(self)
+    if dragging and brush ~= "pin" and brush ~= "bag" then Safely("layout paint", Apply, selectedTab, self.slot, dragging) end
+    local key = SlotKey(selectedTab, self.slot)
+    local l = Layout()
+    local z = l.slots[key] and ZoneByID(l.slots[key])
+    local pinned = PinnedAt(key)
+    local id = SnapItem(selectedTab, self.slot)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(TabName(selectedTab) .. ", slot " .. self.slot)
+    GameTooltip:AddLine(z and ("Area: " .. ZoneLabel(z)) or "Free slot", 1, 1, 1)
+    if pinned then GameTooltip:AddLine("Pinned: " .. ItemName(pinned), 1, 0.82, 0) end
+    if id then GameTooltip:AddLine("Now: " .. ItemName(id), 0.6, 0.6, 0.6) end
+    GameTooltip:Show()
+  end)
+  c:SetScript("OnLeave", GameTooltip_Hide)
+  w.cells[i] = c
+  return c
+end
+
+function RefreshLayout()
+  local w = layoutWindow
+  if not (w and w:IsShown()) then return end
+  local l = Layout()
+  if selectedZone and not ZoneByID(selectedZone) then selectedZone = nil end
+  if not selectedZone and l.zones[1] then selectedZone = l.zones[1].id end
+
+  -- areas
+  for i, row in ipairs(w.zoneRows) do
+    local z = l.zones[i]
+    row.zoneID = z and z.id
+    row:SetShown(z ~= nil)
+    if z then
+      row.swatch:SetColorTexture(ZoneColor(z))
+      row.label:SetText(ZoneLabel(z))
+      row.count:SetText(ZoneSize(z.id))
+      row.sel:SetShown(z.id == selectedZone)
+    end
+  end
+  w.zoneMore:SetShown(#l.zones == 0 or #l.zones > ZONE_ROWS)
+  if #l.zones > ZONE_ROWS then w.zoneMore:SetText("+" .. (#l.zones - ZONE_ROWS) .. " more (delete some to see them)")
+  else w.zoneMore:SetText("No areas yet. Make one, then paint the bank.") end
+  local z = selectedZone and ZoneByID(selectedZone)
+  w.delete:SetEnabled(z ~= nil)
+  w.nameBox:SetShown(z ~= nil)
+  w.profButton:SetShown(z ~= nil)
+  w.itemsButton:SetShown(z ~= nil)
+  if z then
+    if not w.nameBox:HasFocus() and (w.nameBox:GetText() or "") ~= (z.name or "") then w.nameBox:SetText(z.name or "") end
+    w.profButton:SetText(z.line and ProfName(z.line) or "No profession")
+    local n = 0
+    for _ in pairs(z.items) do n = n + 1 end
+    w.itemsButton:SetText("Items on its list (" .. n .. ")")
+  else
+    w.items:Hide()
+  end
+  if w.items:IsShown() then w.items:Refresh() end
+
+  -- bank bags
+  local tabs = Tabs()
+  local known = {}
+  for _, t in ipairs(tabs) do known[t] = true end
+  if not known[selectedTab] then selectedTab = tabs[1] or 1 end
+  for _, b in ipairs(w.tabButtons) do b:Hide() end
+  for n, t in ipairs(tabs) do
+    local b = w.tabButtons[t]
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", w, "TOPLEFT", GRID_X + (n - 1) * 43, -62)
+    b:Show()
+    if t == selectedTab then b:LockHighlight() else b:UnlockHighlight() end
+    b:SetText((t == selectedTab and "|cffffffff" or "") .. (t == 1 and "Bank" or ("Bag" .. (t - 1))) .. (t == selectedTab and "|r" or ""))
+  end
+  for _, b in ipairs(w.brushes) do
+    if brush == b.key then b:LockHighlight() else b:UnlockHighlight() end
+    b:SetText((brush == b.key and "|cffffffff" or "") .. b.label .. (brush == b.key and "|r" or ""))
+  end
+
+  -- the grid
+  local n, cols = TabSize(selectedTab), LayoutColumns(selectedTab)
+  local rows = math.ceil(n / cols)
+  local size = math.max(8, math.min(CELL_MAX, math.floor(GRID_W / cols), math.floor(GRID_H / math.max(1, rows))))
+  w.colValue:SetText(cols)
+  for i = 1, math.max(n, #w.cells) do
+    local c = i <= n and Cell(w, i) or w.cells[i]
+    if i > n then c:Hide()
+    else
+      c.slot = i
+      c:ClearAllPoints()
+      c:SetSize(size - 2, size - 2)
+      c:SetPoint("TOPLEFT", w.grid, "TOPLEFT", ((i - 1) % cols) * size, -math.floor((i - 1) / cols) * size)
+      local key = SlotKey(selectedTab, i)
+      local zone = l.slots[key] and ZoneByID(l.slots[key])
+      if zone then
+        local r, g, b = ZoneColor(zone)
+        c.bg:SetColorTexture(r, g, b, zone.id == selectedZone and 0.75 or 0.45)
+      else
+        c.bg:SetColorTexture(0.12, 0.12, 0.14, 0.9)
+      end
+      local pinned = PinnedAt(key)
+      local id = SnapItem(selectedTab, i)
+      local show = pinned or id
+      c.icon:SetShown(show and true or false)
+      if show then
+        c.icon:SetTexture(ItemIcon(show))
+        c.icon:SetAlpha(id and 0.85 or 0.35) -- a pin with nothing in it yet: faded
+      end
+      c.pin:SetShown(pinned ~= nil)
+      c:Show()
+    end
+  end
+  w.tidy:SetEnabled(bankOpen and LayoutOn() and true or false)
+  w.onRow:Refresh(); w.rearrangeRow:Refresh(); w.fullRow:Refresh()
+end
+ns.RefreshLayout = RefreshLayout
+
+function ToggleLayout()
+  local w = layoutWindow or BuildLayout()
+  w:SetShown(not w:IsShown())
+end
+ns.ToggleLayout = ToggleLayout
+
+ns.stamps = ns.stamps or {}
+ns.stamps["UI/Layout.lua"] = "3.0.10"

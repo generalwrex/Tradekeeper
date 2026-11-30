@@ -33,6 +33,8 @@ function OnBankOpen()
   bankOpen = true
   db.bankSizes = {}
   for i, bag in ipairs(AllBankIDs()) do db.bankSizes[i] = GetNumSlots(bag) or 0 end
+  Safely("bank slots", SnapshotBankSlots)
+  if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
   if ns.RefreshBankBags then ns.RefreshBankBags() end
   UpdateButton()
   C_Timer.After(0.2, function() Safely("tab position", UpdateButton) end)
@@ -120,4 +122,4 @@ do
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Events.lua"] = "3.0.9"
+ns.stamps["Core/Events.lua"] = "3.0.10"

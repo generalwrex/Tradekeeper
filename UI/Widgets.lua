@@ -160,4 +160,4 @@ function IconButton(parent, size, texture, onClick, tipFn, active)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Widgets.lua"] = "3.0.9"
+ns.stamps["UI/Widgets.lua"] = "3.0.10"

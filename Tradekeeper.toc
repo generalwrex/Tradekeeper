@@ -4,7 +4,7 @@
 ## Title: Tradekeeper
 ## Notes: Keeps your crafting mats sorted: what your recipes use comes to your bags, outgrown and too-high mats go to the bank.
 ## Author: Natop (generalwrex)
-## Version: 3.0.9
+## Version: 3.0.10
 ## Category: Professions
 ## X-License: MIT
 ## X-Website: https://github.com/generalwrex/Tradekeeper
@@ -36,12 +36,14 @@ Core\Rules.lua
 Core\Ledger.lua
 Core\Mover.lua
 Core\GuildBank.lua
+Core\Layout.lua
 UI\Widgets.lua
 UI\BankTab.lua
 UI\Menu.lua
 UI\Ledger.lua
 UI\Options.lua
 UI\GetMats.lua
+UI\Layout.lua
 UI\Guild.lua
 UI\ProfPanel.lua
 UI\Bug.lua

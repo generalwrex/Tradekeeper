@@ -221,4 +221,4 @@ end
 ns.ApplyTheme = ApplyTheme
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Theme.lua"] = "3.0.9"
+ns.stamps["UI/Theme.lua"] = "3.0.10"

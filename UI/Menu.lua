@@ -651,6 +651,13 @@ function BuildPopout(parent)
   local bankHeader = SectionHeader(p, "Bank Bags for Mats")
   bankHeader:SetPoint("TOPLEFT", x0, y)
   p.bankHeader = bankHeader
+  local layoutBtn = SmallButton(bankHeader, "Layout", 64, function() ToggleLayout() end, function(t)
+    t:AddLine("Bank layout")
+    t:AddLine("Paint where things go in your bank: areas for each profession, lists of items, pinned slots. /tk layout opens it too.", 1, 1, 1, true)
+    t:AddLine(LayoutOn() and "Your layout is on." or "Not in use yet.", 0.25, 1, 0.25)
+  end, 18)
+  layoutBtn:SetPoint("RIGHT", bankHeader, "RIGHT", -4, 0)
+  p.layoutBtn = layoutBtn
   p.normalFrames[#p.normalFrames + 1] = bankHeader
   p.bankRows = {}
   for i = 1, 12 do
@@ -818,4 +825,4 @@ end
 ns.UpdateButton = UpdateButton
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Menu.lua"] = "3.0.9"
+ns.stamps["UI/Menu.lua"] = "3.0.10"
