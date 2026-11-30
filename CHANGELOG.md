@@ -5,6 +5,8 @@
 First public version. It started as a little "bank my dust" addon for myself and grew from there.
 
 - Sorts crafting mats at the bank for every profession, using your own recipes
+- A quick setup the first time: Simple (good defaults, fewer buttons) or Advanced (everything). Switch any time in Settings
+- A tour of the menu (/tk tour, or Show me around in Settings)
 - Settings per profession, from tabs in the menu, with Apply to all. Each character has its own, and "Copy from" grabs another character's
 - What a profession's recipes use is shared between your characters, so an alt already knows its mats before you open its profession window
 - Gathering professions too: Mining, Herbalism, Skinning and Fishing have their own tabs (they have recipes on Forever)

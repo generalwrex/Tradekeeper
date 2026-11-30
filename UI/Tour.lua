@@ -1,0 +1,157 @@
+-- Tradekeeper by generalwrex. Created 2026-11-30.
+-- Read the LICENSE file before using any of this code.
+-- Tradekeeper: UI/Tour.lua
+-- The tour: opens the menu and points at its parts one by one (a gold frame around the
+-- part, a note beside it, Back / Next). Advanced steps only show in Advanced mode.
+-- /tk tour, Settings > Show me around, or the end of the setup.
+
+local ADDON, ns = ...
+ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
+setfenv(1, ns.env)
+
+local callout, glow
+local step, steps = 0, nil
+
+local function FirstShownTab()
+  for _, t in ipairs(popout and popout.profTabs or {}) do if t:IsShown() then return t end end
+end
+
+TOUR_STEPS = {
+  { title = "The Tradekeeper menu", target = function() return popout end,
+    text = "At the bank it sits next to the bank window (the Tradekeeper tab opens it). Anywhere else, type /tk." },
+  { title = "Your professions", target = FirstShownTab,
+    text = "One tab per profession you have. Click one to see how its mats sort. Right-click turns a profession off." },
+  { title = "Sorting", target = function() return popout and popout.sortHeader end,
+    text = "What comes out to your bags and what goes to the bank, for the profession you picked. Click a row to flip it, hover it for details." },
+  { title = "Sort now", target = function() return popout and popout.swap end,
+    text = "At the bank this sorts right away. With \"Auto on bank open\" on, it happens by itself every time you open the bank." },
+  { title = "Bank All and Restore", target = function() return popout and popout.allBtn end,
+    text = "Bank All puts every mat in the bank (handy before a long trip). Restore brings back exactly what it took." },
+  { title = "Marked items", target = function() return popout and popout.sellBtn end,
+    text = "Mark junk to sell or to destroy. At a vendor Tradekeeper offers to do it, and only does it when you click." },
+  { title = "Keeper's Ledger", target = function() return popout and popout.ledgerBtn end,
+    text = "Stock targets (\"always keep 20 of this in my bags\") and your mats across all your characters." },
+  { title = "Layout", advanced = true, target = function() return popout and popout.layoutBtn end,
+    text = "Paint where things go in your bank and your bags: areas per profession, lists of items, keep-clear spots and pinned slots." },
+  { title = "Bank bags", advanced = true, target = function() return popout and popout.bankHeader end,
+    text = "Pick which bank bags mats go in. With none picked, any bag is used." },
+  { title = "Settings", target = function() return popout and popout.gear end,
+    text = "Theme, Simple or Advanced, the tabs on game windows, the blacklist, and this tour again." },
+  { title = "That's it!", target = nil,
+    text = "On profession windows a Get Mats button pulls a recipe's reagents out of the bank. Ctrl + Alt + right-click any item for Tradekeeper's item menu. /tk help lists the commands." },
+  { title = "For the tinkerers", advanced = true, target = nil,
+    text = "/tk why <item> says exactly why an item goes where it goes. /tk help all lists every command. Key bindings are under Key Bindings > AddOns > Tradekeeper." },
+}
+
+local function ActiveSteps()
+  local list = {}
+  for _, s in ipairs(TOUR_STEPS) do
+    if not (s.advanced and IsSimple()) then list[#list + 1] = s end
+  end
+  return list
+end
+
+local function Build()
+  glow = CreateFrame("Frame", "TradekeeperTourGlow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  glow:SetFrameStrata("FULLSCREEN_DIALOG")
+  if glow.SetBackdrop then
+    glow:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 16 })
+    glow:SetBackdropBorderColor(1, 0.82, 0, 1)
+  end
+  glow:EnableMouse(false)
+  glow:Hide()
+
+  local c = CreateFrame("Frame", "TradekeeperTour", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  c:SetSize(280, 150)
+  c:SetFrameStrata("FULLSCREEN_DIALOG")
+  c:SetClampedToScreen(true)
+  c:EnableMouse(true)
+  if c.SetBackdrop then
+    c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    c:SetBackdropColor(0.05, 0.05, 0.07, 0.97)
+    c:SetBackdropBorderColor(1, 0.82, 0, 1)
+  end
+  c:Hide()
+  c.count = c:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  c.count:SetPoint("TOPRIGHT", -12, -10)
+  c.title = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  c.title:SetPoint("TOPLEFT", 12, -10)
+  c.title:SetWidth(200)
+  c.title:SetJustifyH("LEFT")
+  c.text = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  c.text:SetPoint("TOPLEFT", 12, -30)
+  c.text:SetWidth(256)
+  c.text:SetJustifyH("LEFT")
+  c.back = SmallButton(c, "Back", 64, function() ShowStep(step - 1) end, nil, 20)
+  c.back:SetPoint("BOTTOMLEFT", 10, 10)
+  c.next = SmallButton(c, "Next", 64, function() ShowStep(step + 1) end, nil, 20)
+  c.next:SetPoint("BOTTOMRIGHT", -10, 10)
+  c.close = SmallButton(c, "Close", 64, function() EndTour() end, nil, 20)
+  c.close:SetPoint("RIGHT", c.next, "LEFT", -4, 0)
+  c:EnableKeyboard(true)
+  if c.SetPropagateKeyboardInput then c:SetPropagateKeyboardInput(true) end
+  c:SetScript("OnKeyDown", function(self, key)
+    if key == "ESCAPE" then
+      if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
+      EndTour()
+      C_Timer.After(0, function() if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(true) end end)
+    end
+  end)
+  callout = c
+end
+
+function ShowStep(n)
+  steps = steps or ActiveSteps()
+  if n < 1 then n = 1 end
+  if n > #steps then return EndTour() end
+  step = n
+  local s = steps[n]
+  local target = s.target and s.target()
+  if target and not (target.IsShown and target:IsShown()) then target = nil end
+  callout.title:SetText(s.title)
+  callout.text:SetText(s.text)
+  callout.count:SetText(n .. " / " .. #steps)
+  callout.back:SetEnabled(n > 1)
+  callout.next:SetText(n == #steps and "Done" or "Next")
+  callout:ClearAllPoints()
+  glow:ClearAllPoints()
+  if target then
+    glow:SetPoint("TOPLEFT", target, "TOPLEFT", -6, 6)
+    glow:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", 6, -6)
+    glow:Show()
+    -- beside the menu (its right side), level with the part
+    if target == popout then
+      callout:SetPoint("TOPLEFT", popout, "TOPRIGHT", 12, 0)
+    else
+      local top, ptop = target:GetTop(), popout:GetTop()
+      callout:SetPoint("TOPLEFT", popout, "TOPRIGHT", 12, (top and ptop) and (top - ptop + 10) or 0)
+    end
+  else
+    glow:Hide()
+    if popout and popout:IsShown() then callout:SetPoint("TOPLEFT", popout, "TOPRIGHT", 12, 0)
+    else callout:SetPoint("CENTER") end
+  end
+  callout:Show()
+end
+
+function StartTour()
+  if InCombatLockdown() then return Print("After combat.") end
+  if not callout then Build() end
+  steps = ActiveSteps()
+  -- the menu, on its own if it isn't open beside something
+  if not (popout and popout:IsShown()) then ShowMenuInWorld() end
+  ShowStep(1)
+end
+
+function EndTour()
+  db.tourSeen = true
+  if callout then callout:Hide() end
+  if glow then glow:Hide() end
+  steps, step = nil, 0
+end
+
+function TourStep() return step, steps and #steps or 0 end
+
+ns.stamps = ns.stamps or {}
+ns.stamps["UI/Tour.lua"] = "3.0.10"

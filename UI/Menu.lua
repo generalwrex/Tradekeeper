@@ -278,9 +278,20 @@ function RefreshPopout()
   if viewOnly then note = "You don't have " .. ProfName(SelectedProf()) .. " on this character, so its settings are just for looking. Nothing here can be changed." end
   popout.note:SetText(note)
 
+  local simple = IsSimple()
+  if popout.copyFrom then popout.copyFrom:SetShown(not simple) end
+  if simple and not guildMode then
+    popout.bankHeader:Hide()
+    popout.overflowRow:Hide()
+    for _, row in ipairs(popout.bankRows) do row:Hide() end
+    popout.note:ClearAllPoints()
+    popout.note:SetPoint("TOPLEFT", popout.x0, popout.bankY)
+  end
   if guildMode then
     popout.note:SetText("Only the guild bank tab you have open is used. Anything you put in belongs to the guild.")
     popout:SetHeight(popout.guildHeight)
+  elseif simple then
+    popout:SetHeight(popout.baseHeight - (popout.bankY - popout.noteY))
   else
     popout:SetHeight(popout.baseHeight + (lines - 1) * ROW_H)
   end
@@ -410,6 +421,7 @@ function BuildPopout(parent)
     t:AddLine("Blacklist, theme and other settings.", 1, 1, 1, true)
   end, true)
   gear:SetPoint("TOPRIGHT", -14, -30)
+  p.gear = gear
   local aboutBtn = IconButton(p, 20, "Interface\\Icons\\INV_Misc_QuestionMark", function() ToggleAbout() end, function(t)
     t:AddLine("About Tradekeeper")
   end, true)
@@ -419,6 +431,7 @@ function BuildPopout(parent)
     t:AddLine("Stock targets, and your mats across all your characters.", 1, 1, 1, true)
   end, true)
   ledgerBtn:SetPoint("RIGHT", aboutBtn, "LEFT", -4, 0)
+  p.ledgerBtn = ledgerBtn
   local sellBtn = IconButton(p, 20, "Interface\\Icons\\INV_Misc_Coin_01", function() ToggleMarks() end, function(t)
     t:AddLine("Marked items")
     t:AddLine("Your lists of things to sell and to destroy. At a vendor Tradekeeper offers to sell and destroy them, only when you click.", 1, 1, 1, true)
@@ -650,6 +663,7 @@ function BuildPopout(parent)
   -- Bank bags
   local bankHeader = SectionHeader(p, "Bank Bags for Mats")
   bankHeader:SetPoint("TOPLEFT", x0, y)
+  p.bankY = y
   p.bankHeader = bankHeader
   local layoutBtn = SmallButton(bankHeader, "Layout", 64, function() ToggleLayout() end, function(t)
     t:AddLine("Layout")

@@ -6,6 +6,7 @@ Part of the Keeper family, alongside [Scrollkeeper](https://github.com/generalwr
 
 ## Features
 
+- **Setup + tour**: first-run setup (`/tk setup`) picks Simple (hides bank bag picks, Layout button, Copy from, advanced Settings) or Advanced; `/tk tour` walks through the menu (advanced steps only in Advanced).
 - **Sorts on bank open** using your real recipes: usable mats to bags, outgrown (gray recipes only) and too-high (unlearned recipes only) to the bank.
 - **Per-profession settings** from the profession tabs in the menu, with "Apply to all".
 - **Layout** (`/tk layout`): painted areas per profession or item list in your bags and bank (any bags, any number), keep-clear areas, pinned slots; deposits and withdrawals follow it, optional rearranging on every sort, Tidy now (bags anywhere, bank when open).

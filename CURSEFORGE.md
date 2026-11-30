@@ -6,6 +6,7 @@ It works for every profession: Enchanting, Tailoring, Leatherworking, Blacksmith
 
 ## What it does
 
+*   **Simple or Advanced.** A quick setup asks how much you want to see. Simple just works with good defaults, Advanced shows every option. There's a short tour too (/tk tour)
 *   **Sorts on bank open.** Useful mats out, outgrown and too-high mats in. Formulas, patterns and plans you can't learn yet go to the bank too
 *   **Every profession has its own settings, on every character.** Pick a profession's tab in the menu and set how it sorts. "Apply to all" copies them to the rest, "Copy from" takes another character's
 *   **Only your professions show up.** The menu has tabs just for what your character knows, Cooking, First Aid and Fishing included (there's a setting to show them all)

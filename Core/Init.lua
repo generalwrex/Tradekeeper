@@ -95,6 +95,8 @@ DEFAULTS = {
   versionCheck = true,    -- tell me when a newer Tradekeeper is out (hidden channel; only the version number is sent)
   worldMenu = true,       -- /tk away from the bank opens the menu (off: the Settings window)
   showErrors = false,     -- also mention errors in chat (always saved for /tk bug)
+  -- mode = "simple" | "advanced": picked in the setup (nil until then = everything shows)
+  tourSeen = false,       -- the tour was shown (or skipped)
   overrides = {},         -- [itemID] = "bags" | "bank"
   blacklist = {},         -- [itemID] = true, never moved
   forSale = {},           -- [itemID] = true, marked to sell (sold at a vendor when you click Sell)
@@ -103,6 +105,9 @@ DEFAULTS = {
 }
 
 ICON = "Interface\\AddOns\\Tradekeeper\\Media\\Icon3"
+
+-- Simple mode: fewer buttons and settings (everything still works through /tk commands)
+function IsSimple() return db and db.mode == "simple" or false end
 function IconTag(size) return "|T" .. ICON .. ":" .. (size or 14) .. "|t" end
 ns.IconTag = IconTag
 PREFIX = IconTag(14) .. " |cff9d7cffTradekeeper:|r "

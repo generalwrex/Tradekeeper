@@ -50,6 +50,8 @@ UI\Guild.lua
 UI\ProfPanel.lua
 UI\Bug.lua
 UI\About.lua
+UI\Setup.lua
+UI\Tour.lua
 Core\Version.lua
 Core\Commands.lua
 Core\Events.lua

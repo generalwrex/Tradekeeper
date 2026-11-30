@@ -25,7 +25,7 @@ function BuildOptions()
   if window.SetTitle then window:SetTitle("Tradekeeper Settings") end
   if window.SetPortraitToAsset then window:SetPortraitToAsset(ICON)
   elseif window.SetPortraitTextureRaw then window:SetPortraitTextureRaw(ICON) end
-  window:SetSize(440, 800)
+  window:SetSize(440, 840)
   window:SetPoint("CENTER")
   TopWindow(window)
   window:SetMovable(true)
@@ -68,21 +68,23 @@ function BuildOptions()
     { "sellTooltip", "Show your sell and destroy marks in tooltips" },
     { "sellButton", "Coin button in the menu (Marked Items)" },
     { "vendorAsk", "Open Marked Items at vendors (when marked things are in bags)" },
-    { "bagClickMenu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu" },
-    { "showErrors", "Also mention errors in chat (always saved for /tk bug)" },
+    { "bagClickMenu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu", advanced = true },
+    { "showErrors", "Also mention errors in chat (always saved for /tk bug)", advanced = true },
     { "ledgerTooltip", "Show your characters' counts in item tooltips" },
-    { "matchBankBg", "Menu uses the bank's background (off = plain dark)" },
-    { "allProfTabs", "Show tabs for professions this character doesn't have" },
-    { "bankTools", "Bank profession tools (Forever doesn't need them in your bags)" },
-    { "worldMenu", "/tk away from the bank opens the menu (off = this window)" },
+    { "matchBankBg", "Menu uses the bank's background (off = plain dark)", advanced = true },
+    { "allProfTabs", "Show tabs for professions this character doesn't have", advanced = true },
+    { "bankTools", "Bank profession tools (Forever doesn't need them in your bags)", advanced = true },
+    { "worldMenu", "/tk away from the bank opens the menu (off = this window)", advanced = true },
     { "versionCheck", "Tell me when a newer Tradekeeper is out" },
   }
   local prev = sub
+  local boxes = {}
   for _, o in ipairs(opts) do
     local key, label = o[1], o[2]
     local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
     cb:SetSize(26, 26) -- the template's 32 px doesn't leave room for the blacklist below
     cb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == sub and -2 or 0, prev == sub and -12 or -1)
+    boxes[#boxes + 1] = { cb = cb, advanced = o.advanced }
     local text = cb.Text or cb.text or cb:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     text:ClearAllPoints()
     text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
@@ -104,9 +106,25 @@ function BuildOptions()
     prev = cb
   end
 
+  -- Simple hides the advanced ones (the rest close up)
+  local lastBox = prev
+  local function LayoutBoxes()
+    local p = sub
+    for _, b in ipairs(boxes) do
+      local show = not (b.advanced and IsSimple())
+      b.cb:SetShown(show)
+      if show then
+        b.cb:ClearAllPoints()
+        b.cb:SetPoint("TOPLEFT", p, "BOTTOMLEFT", p == sub and -2 or 0, p == sub and -12 or -1)
+        p = b.cb
+      end
+    end
+  end
+  panel:HookScript("OnShow", function() Safely("settings", LayoutBoxes) end)
+
   -- Theme
   local themeLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-  themeLabel:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 2, -14)
+  themeLabel:SetPoint("TOPLEFT", lastBox, "BOTTOMLEFT", 2, -14)
   themeLabel:SetText("Theme")
   local themeButtons = {}
   local function RefreshThemeButtons()
@@ -129,6 +147,46 @@ function BuildOptions()
   end
   panel:HookScript("OnShow", function() Safely("settings theme", RefreshThemeButtons) end)
   prev = themeLabel
+
+  -- Simple or Advanced
+  local modeLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+  modeLabel:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -16)
+  modeLabel:SetText("Mode")
+  local modeButtons = {}
+  local function RefreshModeButtons()
+    for key, b in pairs(modeButtons) do
+      local on = (db.mode or "advanced") == key
+      if on then b:LockHighlight() else b:UnlockHighlight() end
+      b:SetText((on and "> " or "") .. b.label)
+    end
+  end
+  for i, t in ipairs({ { "simple", "Simple" }, { "advanced", "Advanced" } }) do
+    local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    b:SetSize(100, 22)
+    b.label = t[2]
+    b:SetPoint("LEFT", themeButtons.classic, "LEFT", (i - 1) * 104, 0)
+    b:SetPoint("TOP", modeLabel, "TOP", 0, 4)
+    b:SetScript("OnClick", function()
+      SetMode(t[1])
+      RefreshModeButtons()
+      LayoutBoxes()
+    end)
+    b:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:AddLine(t[2])
+      GameTooltip:AddLine(t[1] == "simple" and "Fewer buttons and settings, good defaults. Everything still works with /tk commands."
+        or "Everything: bank bag picks, layouts, copying between characters and the extra settings.", 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", GameTooltip_Hide)
+    modeButtons[t[1]] = b
+  end
+  panel:HookScript("OnShow", function() Safely("settings mode", RefreshModeButtons) end)
+  local tourBtn = SmallButton(panel, "Show me around", 120, function() window:Hide(); StartTour() end)
+  tourBtn:SetPoint("TOPLEFT", modeLabel, "BOTTOMLEFT", 0, -10)
+  local setupBtn = SmallButton(panel, "Setup again", 100, function() window:Hide(); ShowSetup() end)
+  setupBtn:SetPoint("LEFT", tourBtn, "RIGHT", 4, 0)
+  prev = tourBtn
 
   -- Blacklist
   local blTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
@@ -153,7 +211,7 @@ function BuildOptions()
   drop:SetScript("OnClick", TakeCursor)
 
   local rows = {}
-  local MAX_ROWS = 10
+  local MAX_ROWS = 8
   for i = 1, MAX_ROWS do
     local row = CreateFrame("Button", nil, panel)
     row:SetSize(320, 16)

@@ -45,6 +45,7 @@ HELP = {
   "|cffffd100/tk ledger|r  stock targets and your mats across characters",
   "|cffffd100/tk marks|r  things you marked to sell or destroy",
   "|cffffd100/tk layout|r  paint where things go in your bank and bags",
+  "|cffffd100/tk tour|r  a quick tour  -  |cffffd100/tk setup|r  Simple or Advanced",
   "|cffffd100/tk about|r  -  |cffffd100/tk bug|r  report a problem",
 }
 
@@ -56,7 +57,7 @@ HELP_ALL = {
   "|cffffd100Layout|r  /tk layout (paint areas, pins), /tk tidy (put your bags, and the bank when open, in order now)",
   "|cffffd100Setup|r  /tk options, /tk theme classic/modern, /tk free <n>, /tk bankbag <n>",
   "|cffffd100Recipes|r  /tk open, /tk scan (with a profession window open), /tk mats <n>, /tk range <item> <min> <max>, /tk resetrange <item>",
-  "|cffffd100Help|r  /tk about, /tk bug, /tk where",
+  "|cffffd100Help|r  /tk tour, /tk setup, /tk about, /tk bug, /tk where",
   "<item> = a shift-clicked link or an item ID",
 }
 
@@ -103,6 +104,10 @@ SlashCmdList.TRADEKEEPER = function(msg)
     ToggleLayout()
   elseif cmd == "tidy" then
     TidyBank(true)
+  elseif cmd == "setup" then
+    ShowSetup()
+  elseif cmd == "tour" then
+    StartTour()
   elseif cmd == "tabinfo" then
     ProfTabInfo()
   elseif cmd == "about" then
@@ -114,7 +119,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     table.sort(names)
     local parts = {}
     for _, path in ipairs(names) do parts[#parts + 1] = path .. "=" .. ns.stamps[path] end
-    print("Files loaded (" .. #names .. "/39): " .. table.concat(parts, ", "))
+    print("Files loaded (" .. #names .. "/41): " .. table.concat(parts, ", "))
   elseif cmd == "open" then
     OpenProfession()
   elseif cmd == "theme" then
