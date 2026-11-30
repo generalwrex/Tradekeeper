@@ -189,7 +189,17 @@ function RefreshPopout()
     local label = "Swap " .. ProfName(SelectedProf()) .. " mats"
     popout.swap:SetText(total > 0 and (label .. " (" .. total .. ")") or label)
   else
-    popout.summary:SetText(bankOpen and "" or "|cff999999Open your bank to move mats|r")
+    -- Away from the bank: say whether this profession syncs by itself next visit
+    local text = ""
+    if not bankOpen then
+      local line = SelectedProf()
+      if ProfOn(line) and PS(line, "auto") then
+        text = "|cff999999Syncs when you open your bank|r"
+      else
+        text = "|cff999999Auto is off: open your bank and Swap|r"
+      end
+    end
+    popout.summary:SetText(text)
   end
 
   local note
