@@ -291,10 +291,18 @@ function OpenProfession(skillLine, name)
 end
 ns.OpenProfession = OpenProfession
 
+-- The menu sits on the same layer as the window it's beside (or MEDIUM on its own),
+-- so other addons' pop-ups on HIGH are never half under it
+function HostStrata(host)
+  local s = host and host ~= UIParent and host.GetFrameStrata and host:GetFrameStrata()
+  if s == "HIGH" or s == "DIALOG" or s == "MEDIUM" then return s end
+  return "MEDIUM"
+end
+
 function BuildPopout(parent)
   local p = MakeWindow(parent)
   p:SetWidth(400)
-  p:SetFrameStrata("HIGH")
+  p:SetFrameStrata(HostStrata(parent))
   p:EnableMouse(true)
   p:Hide()
 
@@ -629,7 +637,7 @@ function ShowMenuBeside(host, line)
   EnsurePopout()
   if line then db.barProf = line end
   popout:SetParent(host)
-  popout:SetFrameStrata("HIGH")
+  popout:SetFrameStrata(HostStrata(host))
   popout:ClearAllPoints()
   popout:SetPoint("TOPLEFT", host, "TOPRIGHT", 4, 0)
   popout.host = host
@@ -642,7 +650,11 @@ end
 function ShowMenuInWorld()
   EnsurePopout()
   popout:SetParent(UIParent)
-  popout:SetFrameStrata("HIGH")
+  -- On its own it's a normal window (same layer as bags and the character window),
+  -- so other addons' pop-ups on HIGH never end up half under it. Clicking brings it to the front.
+  popout:SetFrameStrata(HostStrata(UIParent))
+  if popout.SetToplevel then popout:SetToplevel(true) end
+  if popout.Raise then popout:Raise() end
   popout:ClearAllPoints()
   local pos = db.worldMenuPos
   if pos and pos[1] and pos[2] then
@@ -699,7 +711,7 @@ function UpdateButton()
   end
   PlaceTab(parent)
   popout:SetParent(parent)
-  popout:SetFrameStrata("HIGH")
+  popout:SetFrameStrata(HostStrata(parent))
   popout.host = parent
   PlacePopout(parent)
   button:SetShown(db.button)
