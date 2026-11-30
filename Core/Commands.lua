@@ -102,7 +102,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     table.sort(names)
     local parts = {}
     for _, path in ipairs(names) do parts[#parts + 1] = path .. "=" .. ns.stamps[path] end
-    print("Files loaded (" .. #names .. "/34): " .. table.concat(parts, ", "))
+    print("Files loaded (" .. #names .. "/35): " .. table.concat(parts, ", "))
   elseif cmd == "open" then
     OpenProfession()
   elseif cmd == "theme" then

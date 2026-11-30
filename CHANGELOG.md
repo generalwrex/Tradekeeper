@@ -18,3 +18,4 @@ First public version. It started as a little "bank my dust" addon for myself and
 - Setting: Bank profession tools (Forever doesn't need them in your bags), off by default
 - Mark items safe to sell (click-to-mark mode that works with bag addons)
 - Classic and Modern themes, blacklist, /tk bug
+- Tells you when a newer Tradekeeper is out. The only thing it ever sends other players is its version number (setting)

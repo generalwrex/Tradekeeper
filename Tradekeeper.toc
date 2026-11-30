@@ -13,6 +13,7 @@
 ## SavedVariables: TradekeeperDB
 ## SavedVariablesPerCharacter: TradekeeperCharDB
 
+Libs\MortarStack\MortarStack.xml
 Core\Init.lua
 Core\Util.lua
 Core\Professions.lua
@@ -45,5 +46,6 @@ UI\Guild.lua
 UI\ProfPanel.lua
 UI\Bug.lua
 UI\About.lua
+Core\Version.lua
 Core\Commands.lua
 Core\Events.lua

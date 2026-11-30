@@ -40,6 +40,8 @@ function AboutText()
     "In game: |cff69ccf0" .. AUTHOR_CHARACTER .. "|r (PvE). Say hi!",
     "Part of the Keeper family, with Scrollkeeper.",
   }
+  local newest = NewestVersionHeard and NewestVersionHeard()
+  if newest then lines[#lines + 1] = "|cff40ff40A newer version is out: " .. newest .. "|r" end
   if #CREDITS > 0 then
     lines[#lines + 1] = " "
     lines[#lines + 1] = "|cffffd100Thanks to|r"
@@ -87,6 +89,7 @@ DEFAULTS = {
   quiet = false,          -- hide the summary message
   allProfTabs = false,    -- menu shows tabs for professions you don't have too
   bankTools = false,      -- bank profession tools (Forever doesn't need them in your bags)
+  versionCheck = true,    -- tell me when a newer Tradekeeper is out (hidden channel; only the version number is sent)
   worldMenu = true,       -- /tk away from the bank opens the menu (off: the Settings window)
   showErrors = false,     -- also mention errors in chat (always saved for /tk bug)
   overrides = {},         -- [itemID] = "bags" | "bank"

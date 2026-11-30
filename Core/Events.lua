@@ -83,6 +83,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     HookTooltips()
     MigrateScan()
     BuildOptions()
+    Safely("version check", StartVersionCheck)
     f:UnregisterEvent("ADDON_LOADED")
   elseif event == "BANKFRAME_OPENED" then
     OnBankOpen()
