@@ -1,6 +1,6 @@
 # Tradekeeper changelog
 
-## Unreleased: 3.0.8
+## Unreleased: 3.0.9
 
 First public version. It started as a little "bank my dust" addon for myself and grew from there.
 
@@ -12,7 +12,7 @@ First public version. It started as a little "bank my dust" addon for myself and
 - Keeper's Ledger: stock targets, your mats across characters, fuzzy search
 - Tradekeeper tabs on the bank, profession windows and guild bank
 - Guild bank: deposit outgrown and too-high mats into the open tab, restock from it
-- /tk for commands (/tradekeeper works too)
+- /tk for commands (/tradekeeper works too). Away from the bank it opens the menu on the profession you picked last, and you can drag it around
 - Camping: Blueprints count as recipe items, and Simple Wood, Star Wood and Thick Logs stay in your bags for your campfires
 - Camp objects (Mana Well, Camp Tent, Fish Bowl and the rest, every tier) and campfire kits are never moved
 - Setting: Bank profession tools (Forever doesn't need them in your bags), off by default

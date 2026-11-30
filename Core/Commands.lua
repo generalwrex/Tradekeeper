@@ -39,7 +39,7 @@ end
 
 -- The everyday ones. Everything else is in the menu; /tk help all lists the rest.
 HELP = {
-  "|cffffd100/tk|r  swap mats (at the bank), or open settings",
+  "|cffffd100/tk|r  swap mats (at the bank), or open the menu",
   "|cffffd100/tk all|r  bank every mat  -  |cffffd100/tk restore|r  take them back out",
   "|cffffd100/tk why|r <item>  where an item goes and why",
   "|cffffd100/tk ledger|r  stock targets and your mats across characters",
@@ -63,8 +63,10 @@ SlashCmdList.TRADEKEEPER = function(msg)
   local cmd, rest = msg:match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
   if cmd == "" then
-    -- at the bank: swap. Anywhere else: settings.
-    if bankOpen then Swap(true) else OpenOptions() end
+    -- at the bank: swap. Anywhere else: the menu (or settings, if that's turned off).
+    if bankOpen then Swap(true)
+    elseif db.worldMenu then ToggleMenuInWorld()
+    else OpenOptions() end
   elseif cmd == "mats" then
     GetMats(tonumber(rest) or 1)
   elseif cmd == "ledger" then
@@ -223,4 +225,4 @@ do
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Commands.lua"] = "3.0.8"
+ns.stamps["Core/Commands.lua"] = "3.0.9"

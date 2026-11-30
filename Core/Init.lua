@@ -87,6 +87,7 @@ DEFAULTS = {
   quiet = false,          -- hide the summary message
   allProfTabs = false,    -- menu shows tabs for professions you don't have too
   bankTools = false,      -- bank profession tools (Forever doesn't need them in your bags)
+  worldMenu = true,       -- /tk away from the bank opens the menu (off: the Settings window)
   showErrors = false,     -- also mention errors in chat (always saved for /tk bug)
   overrides = {},         -- [itemID] = "bags" | "bank"
   blacklist = {},         -- [itemID] = true, never moved
@@ -155,4 +156,4 @@ end
 ns.Safely = Safely
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Init.lua"] = "3.0.8"
+ns.stamps["Core/Init.lua"] = "3.0.9"

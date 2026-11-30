@@ -587,6 +587,19 @@ function BuildPopout(parent)
     Safely("menu theme", ApplyTheme)
     Safely("menu refresh", RefreshPopout)
   end)
+  -- On its own (opened with /tk), it can be dragged; beside a window it stays put
+  p:SetMovable(true)
+  p:SetClampedToScreen(true)
+  p:RegisterForDrag("LeftButton")
+  p:SetScript("OnDragStart", function(self)
+    if self.host == UIParent then self:StartMoving() end
+  end)
+  p:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    if self.SetUserPlaced then self:SetUserPlaced(false) end
+    if self.host == UIParent then db.worldMenuPos = { self:GetLeft(), self:GetTop() } end
+  end)
+  tinsert(UISpecialFrames, "TradekeeperPopout")
   return p
 end
 
@@ -622,6 +635,28 @@ function ShowMenuBeside(host, line)
   popout.host = host
   popout:Show()
   RefreshPopout()
+end
+
+-- The same menu on its own (/tk away from the bank), on the profession tab picked last.
+-- It can be dragged around; the spot is remembered.
+function ShowMenuInWorld()
+  EnsurePopout()
+  popout:SetParent(UIParent)
+  popout:SetFrameStrata("HIGH")
+  popout:ClearAllPoints()
+  local pos = db.worldMenuPos
+  if pos and pos[1] and pos[2] then
+    popout:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", pos[1], pos[2])
+  else
+    popout:SetPoint("TOP", UIParent, "TOP", 0, -120)
+  end
+  popout.host = UIParent
+  popout:Show()
+  RefreshPopout()
+end
+
+function ToggleMenuInWorld()
+  if MenuShownOn(UIParent) then popout:Hide() else ShowMenuInWorld() end
 end
 
 function MenuShownOn(host)
@@ -675,4 +710,4 @@ end
 ns.UpdateButton = UpdateButton
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Menu.lua"] = "3.0.8"
+ns.stamps["UI/Menu.lua"] = "3.0.9"

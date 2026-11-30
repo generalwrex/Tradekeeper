@@ -25,7 +25,7 @@ function BuildOptions()
   if window.SetTitle then window:SetTitle("Tradekeeper Settings") end
   if window.SetPortraitToAsset then window:SetPortraitToAsset(ICON)
   elseif window.SetPortraitTextureRaw then window:SetPortraitTextureRaw(ICON) end
-  window:SetSize(440, 720)
+  window:SetSize(440, 750)
   window:SetPoint("CENTER")
   window:SetFrameStrata("DIALOG")
   window:SetMovable(true)
@@ -73,6 +73,7 @@ function BuildOptions()
     { "matchBankBg", "Menu uses the bank's background (off = plain dark)" },
     { "allProfTabs", "Show tabs for professions this character doesn't have" },
     { "bankTools", "Bank profession tools (Forever doesn't need them in your bags)" },
+    { "worldMenu", "/tk away from the bank opens the menu (off = this window)" },
   }
   local prev = sub
   for _, o in ipairs(opts) do
@@ -204,4 +205,4 @@ function OpenOptions()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Options.lua"] = "3.0.8"
+ns.stamps["UI/Options.lua"] = "3.0.9"

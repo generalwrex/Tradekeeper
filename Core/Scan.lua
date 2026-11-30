@@ -259,4 +259,4 @@ function QueueScan()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Scan.lua"] = "3.0.8"
+ns.stamps["Core/Scan.lua"] = "3.0.9"

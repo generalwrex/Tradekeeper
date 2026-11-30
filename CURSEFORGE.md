@@ -29,7 +29,7 @@ Open each profession window once so Tradekeeper can read your recipes.
 
 ## Commands
 
-*   `/tk` sorts your mats at the bank, or opens settings anywhere else
+*   `/tk` sorts your mats at the bank, or opens the menu anywhere else (on the profession you picked last)
 *   `/tk ledger` opens the Keeper's Ledger
 *   `/tk why <item>` tells you where an item goes and why
 *   `/tk bug` if something breaks, then paste it on GitHub
