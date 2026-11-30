@@ -7,7 +7,7 @@ It works for every profession: Enchanting, Tailoring, Leatherworking, Blacksmith
 ## What it does
 
 *   **Sorts on bank open.** Useful mats out, outgrown and too-high mats in. Formulas, patterns and plans you can't learn yet go to the bank too
-*   **Every profession has its own settings.** Pick a profession's tab in the menu and set how it sorts. "Apply to all" copies them to the rest
+*   **Every profession has its own settings, on every character.** Pick a profession's tab in the menu and set how it sorts. "Apply to all" copies them to the rest, "Copy from" takes another character's
 *   **Only your professions show up.** The menu has tabs just for what your character knows, Cooking, First Aid and Fishing included (there's a setting to show them all)
 *   **Camping ready.** Blueprints count as recipe items, your campfire wood (Simple Wood, Star Wood, Thick Logs) stays in your bags, and camp objects like the Mana Well, Camp Tent or Fish Bowl are never moved
 *   **Tools can go in the bank.** Forever doesn't need them in your bags, so there's a setting to bank them (off by default)

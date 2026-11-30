@@ -63,9 +63,11 @@ DEFAULTS = {
   keepFree = 2,           -- never fill your normal bags below this many free slots
   tidyBags = true,        -- move usable mats from normal bags into the reagent bag
   stackBags = true,       -- merge half-stacks of the same mat in your bags
-  profOn = {},            -- [skillLine] = false to stop sorting that profession's mats
+  profOn = {},            -- before 3.0.9 (shared): a character's first time starts from it
   keepVendor = true,      -- vendor reagents (thread, vials, flux...) stay in bags
-  profSettings = {},      -- [skillLine] = { withdrawUsable, depositOutgrown, depositAbove, bankFormulas }
+  profSettings = {},      -- before 3.0.9 (shared): a character's first time starts from it
+  charSettings = {},      -- per character: ["First Surname-Realm"] = { prof = { [line] = {...} }, on = { [line] = false } }
+  profCache = {},         -- [skillLine] = { all = {}, made = {} }: what its recipes use/make, from any of your characters
   barProf = 333,          -- which profession the menu's skill bar shows
   ledgerTooltip = true,   -- show your characters' counts in item tooltips
   chars = {},             -- Keeper's Ledger: [Name-Realm] = { class, bags = {}, bank = {} }

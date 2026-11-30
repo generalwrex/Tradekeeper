@@ -97,33 +97,85 @@ function ProfName(line)
   return (p and p.name) or (PROFESSIONS[line] and PROFESSIONS[line].name) or ("Profession " .. tostring(line))
 end
 
--- Is Tradekeeper sorting this profession's mats? (you have it and didn't turn it off)
-function ProfOn(line)
-  return db.profOn[line] ~= false
+-- Profession settings are per character: two characters with the same profession may use it
+-- differently. They're kept in the account's saved data under each character's name, so one
+-- character can copy another's (only when you ask):
+--   db.charSettings["First Surname-Realm"] = { prof = { [line] = { key = value } }, on = { [line] = false } }
+-- A character's first time here starts from the settings shared by everyone before 3.0.9.
+local function Copy(t)
+  if type(t) ~= "table" then return t end
+  local c = {}
+  for k, v in pairs(t) do c[k] = Copy(v) end
+  return c
+end
+CopyDeep = Copy
+
+function MySettings(key)
+  db.charSettings = db.charSettings or {}
+  key = key or CharKey()
+  local s = db.charSettings[key]
+  if not s then
+    s = { prof = Copy(db.profSettings or {}), on = Copy(db.profOn or {}) }
+    db.charSettings[key] = s
+  end
+  s.prof, s.on = s.prof or {}, s.on or {}
+  return s
 end
 
--- A setting for one profession: its own value if set there, else the main one
+-- Is Tradekeeper sorting this profession's mats? (you have it and didn't turn it off)
+function ProfOn(line)
+  return MySettings().on[line] ~= false
+end
+
+function SetProfOn(line, on)
+  MySettings().on[line] = (not on) and false or nil
+end
+
+-- A setting for one profession on this character: its own value if set, else the default
 function PS(line, key)
-  local s = line and db.profSettings[line]
+  local s = line and MySettings().prof[line]
   if s and s[key] ~= nil then return s[key] end
   return db[key]
 end
 
 function SetPS(line, key, value)
-  db.profSettings[line] = db.profSettings[line] or {}
-  db.profSettings[line][key] = value
+  local mine = MySettings().prof
+  mine[line] = mine[line] or {}
+  mine[line][key] = value
+end
+
+-- Your other characters that have their own settings for this profession: { { key, name } }
+function OtherCharsWithSettings(line)
+  local list, me = {}, CharKey()
+  for key, s in pairs(db.charSettings or {}) do
+    if key ~= me and type(s) == "table" and type(s.prof) == "table" and s.prof[line] and next(s.prof[line]) then
+      list[#list + 1] = { key = key, name = (key:gsub("%-[^%-]*$", "")) }
+    end
+  end
+  table.sort(list, function(a, b) return a.name < b.name end)
+  return list
+end
+
+-- Copy another character's settings for one profession onto this character
+function CopyProfSettings(fromKey, line)
+  local src = db.charSettings and db.charSettings[fromKey]
+  if not (src and src.prof and src.prof[line]) then return false end
+  local me = MySettings()
+  me.prof[line] = Copy(src.prof[line])
+  me.on[line] = src.on and src.on[line]
+  Print(("Copied %s's %s settings."):format((fromKey:gsub("%-[^%-]*$", "")), ProfName(line)))
+  return true
 end
 
 -- Every setting that's kept per profession
 PER_PROF_KEYS = { "auto", "withdrawUsable", "depositAbove", "depositOutgrown", "bankFormulas",
   "allReagents", "bankAll", "getMatsButton", "useGuildBank", "guildOutgrown", "guildAbove", "keepVendor", "keepTopMats", "bankOldRods" }
 
--- Copies one profession's settings to every profession (and the defaults)
+-- Copies one profession's settings to every profession on this character
 function ApplyToAll(from)
   if not from then return end
   for _, key in ipairs(PER_PROF_KEYS) do
     local v = PS(from, key) and true or false
-    db[key] = v
     for _, line in ipairs(PROF_ORDER) do
       if line ~= from then SetPS(line, key, v) end
     end

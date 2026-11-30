@@ -74,6 +74,57 @@ function SelectedProf()
   return db.barProf
 end
 
+-- "Copy from": a small list of your other characters under the button; clicking one copies
+-- their settings for the selected profession onto this character
+local copyList
+function ToggleCopyList(anchor)
+  if copyList and copyList:IsShown() then return copyList:Hide() end
+  if MenuViewOnly() then return end
+  local line = SelectedProf()
+  local others = OtherCharsWithSettings(line)
+  if #others == 0 then return Print("None of your other characters has " .. ProfName(line) .. " settings yet. Log in on one and set it up first.") end
+  if not copyList then
+    copyList = CreateFrame("Frame", "TradekeeperCopyList", popout, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    copyList:SetFrameStrata("FULLSCREEN_DIALOG")
+    copyList:EnableMouse(true)
+    if copyList.SetBackdrop then
+      copyList:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+      copyList:SetBackdropColor(0.05, 0.05, 0.06, 0.95)
+    end
+    copyList.rows = {}
+    popout:HookScript("OnHide", function() copyList:Hide() end)
+  end
+  local width = 170
+  for i, who in ipairs(others) do
+    local row = copyList.rows[i]
+    if not row then
+      row = CreateFrame("Button", nil, copyList)
+      row:SetSize(width - 8, 18)
+      row:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 18)
+      local hl = row:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.12)
+      row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      row.text:SetPoint("LEFT", 6, 0)
+      row:SetScript("OnClick", function(self)
+        Safely("copy settings", function()
+          CopyProfSettings(self.key, SelectedProf())
+          copyList:Hide()
+          RefreshPopout()
+        end)
+      end)
+      copyList.rows[i] = row
+    end
+    row.key = who.key
+    row.text:SetText(who.name)
+    row:Show()
+  end
+  for i = #others + 1, #copyList.rows do copyList.rows[i]:Hide() end
+  copyList:SetSize(width, 8 + #others * 18)
+  copyList:ClearAllPoints()
+  copyList:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -2)
+  copyList:Show()
+end
+
 -- Looking at a profession this character doesn't have: nothing in the menu can be changed
 function MenuViewOnly()
   local line = SelectedProf()
@@ -177,6 +228,7 @@ function RefreshPopout()
   local viewOnly = MenuViewOnly()
   for _, row in ipairs(popout.lockable or {}) do row:SetAlpha(viewOnly and 0.5 or 1) end
   if popout.applyAll then popout.applyAll:SetEnabled(not viewOnly) end
+  if popout.copyFrom then popout.copyFrom:SetEnabled(not viewOnly) end
   -- Moving needs the bank; away from it the menu is for settings
   for _, b in ipairs({ popout.swap, popout.allBtn, popout.restore }) do
     if b and b.SetEnabled then b:SetEnabled((bankOpen and not guild and not viewOnly) and true or false) end
@@ -427,7 +479,7 @@ function BuildPopout(parent)
       Safely("profession tab", function()
         if mouse == "RightButton" then
           if not KnowsProfession(line) then return end
-          if ProfOn(line) then db.profOn[line] = false else db.profOn[line] = nil end
+          SetProfOn(line, not ProfOn(line))
           RefreshPopout()
         elseif SelectedProf() ~= line then
           db.barProf = line          -- first click: select it
@@ -517,6 +569,16 @@ function BuildPopout(parent)
       end, 18)
       apply:SetPoint("RIGHT", header, "RIGHT", -4, 0)
       p.applyAll = apply
+      -- Copy this profession's settings from one of your other characters (a little list)
+      local copy = SmallButton(header, "Copy from", 74, function(self) ToggleCopyList(self) end, function(t)
+        local line = SelectedProf()
+        t:AddLine("Copy from another character")
+        t:AddLine("Use one of your other characters' " .. ProfName(line) .. " settings on this character. Each character keeps its own.", 1, 1, 1, true)
+        local others = OtherCharsWithSettings(line)
+        if #others == 0 then t:AddLine("None of your other characters has " .. ProfName(line) .. " settings yet.", 0.6, 0.6, 0.6, true) end
+      end, 18)
+      copy:SetPoint("RIGHT", apply, "LEFT", -4, 0)
+      p.copyFrom = copy
     end
     header:SetPoint("TOPLEFT", x0, y)
     y = y - 26

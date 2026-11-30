@@ -234,6 +234,12 @@ local function BuildLedger()
     for _, d in pairs(cdb.prof or {}) do
       for id in pairs(d.all or {}) do if not NOT_MATS[id] then ids[id] = true end end
     end
+    -- mats your other characters' professions use, too (shared recipe lists)
+    for line, c in pairs(db.profCache or {}) do
+      if KnowsProfession(line) then
+        for id in pairs(c.all or {}) do if not NOT_MATS[id] then ids[id] = true end end
+      end
+    end
     return ids
   end
   local function UpdatePick()

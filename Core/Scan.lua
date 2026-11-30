@@ -33,6 +33,15 @@ function MatUse(id)
       if d.made[id] then made = true end
     end
   end
+  -- A profession this character has but hasn't read yet: your other characters' lists say what
+  -- its recipes use (so it's known as a mat; nothing moves until this character reads its own)
+  for line, c in pairs(db.profCache or {}) do
+    local mine = cdb.prof and cdb.prof[line]
+    if not (mine and mine.scanned) and KnowsProfession(line) and ProfOn(line) then
+      if c.all and c.all[id] then any = true end
+      if c.made and c.made[id] then made = true end
+    end
+  end
   return usable, old, any, made
 end
 
@@ -231,6 +240,13 @@ function Scan()
     or CountKeys(old) ~= CountKeys(d.old or {})
   d.scanned, d.usable, d.old, d.all, d.made = true, usable, old, all, made
   d.skill, d.count = GetProfSkill(line), count
+  -- Which items a profession's recipes use or make is the same for everyone: kept for all your
+  -- characters too. (Useful / outgrown / too high depends on each character's skill: never shared.)
+  db.profCache = db.profCache or {}
+  local shared = db.profCache[line] or { all = {}, made = {} }
+  for id in pairs(all) do shared.all[id] = true end
+  for id in pairs(made) do shared.made[id] = true end
+  db.profCache[line] = shared
   if changed and not db.quiet then
     local mats, useful, outgrown = 0, 0, 0
     for id in pairs(all) do
