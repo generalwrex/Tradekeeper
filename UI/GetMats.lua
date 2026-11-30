@@ -151,6 +151,21 @@ function GetMats(times)
 end
 ns.GetMats = GetMats
 
+-- Does this profession have any recipes you know? (Get Mats has nothing to do without them.)
+-- The last scan says; before one, ask the open window.
+function ProfHasRecipes(line)
+  local d = line and cdb.prof[line]
+  if d and d.scanned then return (d.count or 0) > 0 end
+  local T = C_TradeSkillUI
+  local ids = T and T.GetAllRecipeIDs and T.GetAllRecipeIDs()
+  if type(ids) ~= "table" then return true end -- can't tell: leave it to the setting
+  for _, id in ipairs(ids) do
+    local info = T.GetRecipeInfo and T.GetRecipeInfo(id)
+    if not info or info.learned ~= false then return true end
+  end
+  return false
+end
+
 function UpdateMatsButton()
   local form = ProfessionsFrame and ProfessionsFrame.CraftingPage and ProfessionsFrame.CraftingPage.SchematicForm
   if not form then return end
@@ -211,7 +226,8 @@ function UpdateMatsButton()
     ns.matsButton = b
     -- (never themed: on the game's window it's always the game's Classic button)
   end
-  matsButton:SetShown(PS(OpenWindowLine(), "getMatsButton") and true or false)
+  local line = OpenWindowLine()
+  matsButton:SetShown((PS(line, "getMatsButton") and ProfHasRecipes(line)) and true or false)
   matsButton:SetEnabled(bankOpen or (gbankOpen and GuildOK()))
 end
 ns.UpdateMatsButton = UpdateMatsButton

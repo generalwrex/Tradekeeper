@@ -159,7 +159,7 @@ local function BuildLedger()
   elseif w.SetPortraitTextureRaw then w:SetPortraitTextureRaw(ICON) end
   w:SetSize(W, 560)
   w:SetPoint("CENTER")
-  w:SetFrameStrata("DIALOG")
+  TopWindow(w)
   w:SetMovable(true)
   w:EnableMouse(true)
   w:RegisterForDrag("LeftButton")

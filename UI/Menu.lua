@@ -68,9 +68,16 @@ end
 -- The profession picked in the menu's tabs (falls back to your first one)
 function SelectedProf()
   local mine = MyProfessions()
-  if mine[db.barProf] and PROFESSIONS[db.barProf] then return db.barProf end
+  -- with every tab showing, you can look at professions you don't have (view only)
+  if PROFESSIONS[db.barProf] and (mine[db.barProf] or db.allProfTabs) then return db.barProf end
   for _, line in ipairs(PROF_ORDER) do if mine[line] then return line end end
   return db.barProf
+end
+
+-- Looking at a profession this character doesn't have: nothing in the menu can be changed
+function MenuViewOnly()
+  local line = SelectedProf()
+  return line ~= nil and not KnowsProfession(line)
 end
 
 -- Profession tabs: only the ones this character has (Settings can show all).
@@ -166,9 +173,13 @@ function RefreshPopout()
   if popout.swap then popout.swap:SetText("Swap " .. ProfName(SelectedProf()) .. " mats") end
   -- Beside the guild bank: the main button works on the open guild bank tab
   local guild = MenuOnGuild()
+  -- A profession this character doesn't have: look only, every row and button stays put
+  local viewOnly = MenuViewOnly()
+  for _, row in ipairs(popout.lockable or {}) do row:SetAlpha(viewOnly and 0.5 or 1) end
+  if popout.applyAll then popout.applyAll:SetEnabled(not viewOnly) end
   -- Moving needs the bank; away from it the menu is for settings
   for _, b in ipairs({ popout.swap, popout.allBtn, popout.restore }) do
-    if b and b.SetEnabled then b:SetEnabled((bankOpen and not guild) and true or false) end
+    if b and b.SetEnabled then b:SetEnabled((bankOpen and not guild and not viewOnly) and true or false) end
   end
   if stored == 0 then popout.restore:SetEnabled(false) end
   popout.allBtn:SetShown(not guild)
@@ -176,7 +187,7 @@ function RefreshPopout()
 
   local toBank, toBags = PreviewCounts()
   if guild then
-    popout.swap:SetEnabled(gbankOpen and true or false)
+    popout.swap:SetEnabled((gbankOpen and not viewOnly) and true or false)
     local deposits = GuildPreview(SelectedProf())
     local label = ProfName(SelectedProf()) .. " mats to this guild tab"
     popout.swap:SetText(deposits > 0 and (label .. " (" .. deposits .. ")") or label)
@@ -191,7 +202,9 @@ function RefreshPopout()
   else
     -- Away from the bank: say whether this profession syncs by itself next visit
     local text = ""
-    if not bankOpen then
+    if viewOnly then
+      text = "|cffff8040Just looking: no " .. ProfName(SelectedProf()) .. " on this character|r"
+    elseif not bankOpen then
       local line = SelectedProf()
       if ProfOn(line) and PS(line, "auto") then
         text = "|cff999999Syncs when you open your bank|r"
@@ -210,6 +223,7 @@ function RefreshPopout()
   if #unread > 0 then note = "Open " .. table.concat(unread, ", ") .. " once so I can read the recipes."
   elseif stored > 0 then note = stored .. " kinds of mats stored by Bank All. Restore takes them back out."
   else note = "Click a row to turn it on or off. Hover for details." end
+  if viewOnly then note = "You don't have " .. ProfName(SelectedProf()) .. " on this character, so its settings are just for looking. Nothing here can be changed." end
   popout.note:SetText(note)
 
   if guildMode then
@@ -412,6 +426,7 @@ function BuildPopout(parent)
     tab:SetScript("OnClick", function(self, mouse)
       Safely("profession tab", function()
         if mouse == "RightButton" then
+          if not KnowsProfession(line) then return end
           if ProfOn(line) then db.profOn[line] = false else db.profOn[line] = nil end
           RefreshPopout()
         elseif SelectedProf() ~= line then
@@ -493,6 +508,7 @@ function BuildPopout(parent)
     if section.title == "Sorting" then
       p.sortHeader = header
       local apply = SmallButton(header, "Apply to all", 84, function()
+        if MenuViewOnly() then return end
         ApplyToAll(SelectedProf())
         OnToggle()
       end, function(t)
@@ -500,6 +516,7 @@ function BuildPopout(parent)
         t:AddLine("Copy " .. ProfName(SelectedProf()) .. "'s settings (Sorting, Get Mats and its extras) to every profession.", 1, 1, 1, true)
       end, 18)
       apply:SetPoint("RIGHT", header, "RIGHT", -4, 0)
+      p.applyAll = apply
     end
     header:SetPoint("TOPLEFT", x0, y)
     y = y - 26
@@ -554,13 +571,13 @@ function BuildPopout(parent)
       label:SetPoint("LEFT", 6, 0)
       label:SetText("Normal bag slots to keep free")
       local plus = SmallButton(row, "+", 22, nil, nil, 18)
-      HoldRepeat(plus, function() db.keepFree = math.min(40, db.keepFree + 1); RefreshPopout() end)
+      HoldRepeat(plus, function() if MenuViewOnly() then return end db.keepFree = math.min(40, db.keepFree + 1); RefreshPopout() end)
       plus:SetPoint("RIGHT", -2, 0)
       local value = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
       value:SetPoint("RIGHT", plus, "LEFT", -8, 0)
       p.freeValue = value
       local minus = SmallButton(row, "-", 22, nil, nil, 18)
-      HoldRepeat(minus, function() db.keepFree = math.max(0, db.keepFree - 1); RefreshPopout() end)
+      HoldRepeat(minus, function() if MenuViewOnly() then return end db.keepFree = math.max(0, db.keepFree - 1); RefreshPopout() end)
       minus:SetPoint("RIGHT", value, "LEFT", -8, 0)
       y = y - 26
     end
@@ -597,6 +614,13 @@ function BuildPopout(parent)
   p.guildHeight = -(gy - 28)
   y = y - 28
 
+  -- rows that lock (and dim) while looking at a profession you don't have
+  p.lockable = {}
+  local function Lock(row) row.locked = MenuViewOnly; p.lockable[#p.lockable + 1] = row end
+  for _, row in ipairs(p.rows) do Lock(row) end
+  for _, row in ipairs(p.specialRows or {}) do Lock(row) end
+  for _, row in ipairs(p.bankRows) do Lock(row) end
+  if p.freeValue then p.lockable[#p.lockable + 1] = p.freeValue:GetParent() end
   p.baseHeight = -y
   p:SetHeight(p.baseHeight)
   themed.windows[p] = true

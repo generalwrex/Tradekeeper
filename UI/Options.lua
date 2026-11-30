@@ -25,9 +25,9 @@ function BuildOptions()
   if window.SetTitle then window:SetTitle("Tradekeeper Settings") end
   if window.SetPortraitToAsset then window:SetPortraitToAsset(ICON)
   elseif window.SetPortraitTextureRaw then window:SetPortraitTextureRaw(ICON) end
-  window:SetSize(440, 780)
+  window:SetSize(440, 800)
   window:SetPoint("CENTER")
-  window:SetFrameStrata("DIALOG")
+  TopWindow(window)
   window:SetMovable(true)
   window:EnableMouse(true)
   window:RegisterForDrag("LeftButton")
@@ -80,7 +80,8 @@ function BuildOptions()
   for _, o in ipairs(opts) do
     local key, label = o[1], o[2]
     local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-    cb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == sub and -2 or 0, prev == sub and -12 or -2)
+    cb:SetSize(26, 26) -- the template's 32 px doesn't leave room for the blacklist below
+    cb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == sub and -2 or 0, prev == sub and -12 or -1)
     local text = cb.Text or cb.text or cb:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     text:ClearAllPoints()
     text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
@@ -194,7 +195,7 @@ function BuildOptions()
   panel:HookScript("OnShow", function() Safely("settings blacklist", ns.RefreshBlacklist) end)
 
   local help = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-  help:SetPoint("TOPLEFT", more, "BOTTOMLEFT", -6, -12)
+  help:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 24, 16)
   help:SetJustifyH("LEFT")
   help:SetText("Per-item rules and skill ranges: type /tk help")
 

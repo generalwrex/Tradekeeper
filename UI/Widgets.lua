@@ -75,6 +75,15 @@ function SectionHeader(parent, text)
 end
 
 -- A toggle as a striped "Label ...... on" row; click it to flip
+-- One of our own windows: on the dialog layer, but as its own block, so two of ours never
+-- end up mixed together (bits of one showing through the other). Opening or clicking it
+-- brings the whole window to the front.
+function TopWindow(w, strata)
+  w:SetFrameStrata(strata or "DIALOG")
+  if w.SetToplevel then w:SetToplevel(true) end
+  w:HookScript("OnShow", function(self) if self.Raise then self:Raise() end end)
+end
+
 function ToggleRow(parent, key, label, tip, onChange)
   local row = CreateFrame("Button", nil, parent)
   row:SetSize(COL_W, ROW_H)
@@ -97,6 +106,7 @@ function ToggleRow(parent, key, label, tip, onChange)
   end
   row:SetScript("OnClick", function(self)
     Safely("toggle " .. label, function()
+      if self.locked and self.locked() then return end
       if self.set then self.set() else db[key] = not db[key] end
       if onChange then onChange() end
       self:Refresh()
@@ -108,7 +118,11 @@ function ToggleRow(parent, key, label, tip, onChange)
       GameTooltip:AddLine(label)
       GameTooltip:AddLine(tip, 1, 1, 1, true)
       if self.perProfNote then GameTooltip:AddLine(self.perProfNote(), 0.25, 1, 0.25, true) end
-      GameTooltip:AddLine("Click to turn " .. ((self.get and self.get() or (not self.get and db[key])) and "off" or "on"), 0.6, 0.6, 0.6)
+      if self.locked and self.locked() then
+        GameTooltip:AddLine("Just looking: you don't have this profession on this character", 1, 0.5, 0.25, true)
+      else
+        GameTooltip:AddLine("Click to turn " .. ((self.get and self.get() or (not self.get and db[key])) and "off" or "on"), 0.6, 0.6, 0.6)
+      end
       GameTooltip:Show()
     end)
     row:SetScript("OnLeave", GameTooltip_Hide)

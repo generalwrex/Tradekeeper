@@ -7,7 +7,7 @@ First public version. It started as a little "bank my dust" addon for myself and
 - Sorts crafting mats at the bank for every profession, using your own recipes
 - Settings per profession, from tabs in the menu, with Apply to all
 - Gathering professions too: Mining, Herbalism, Skinning and Fishing have their own tabs (they have recipes on Forever)
-- The menu only shows tabs for professions your character has (a setting shows them all), secondary skills included: Cooking, First Aid, Fishing
+- The menu only shows tabs for professions your character has, secondary skills included: Cooking, First Aid, Fishing. A setting shows them all, so you can look at the others (just looking, nothing changes)
 - Get Mats on profession windows, with arrows on the count
 - Keeper's Ledger: stock targets, your mats across characters, fuzzy search
 - Tradekeeper tabs on the bank, profession windows and guild bank

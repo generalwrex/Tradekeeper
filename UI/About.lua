@@ -25,7 +25,7 @@ local function BuildAbout()
   elseif w.SetPortraitTextureRaw then w:SetPortraitTextureRaw(ICON) end
   w:SetSize(340, 200)
   w:SetPoint("CENTER")
-  w:SetFrameStrata("DIALOG")
+  TopWindow(w)
   w:SetMovable(true)
   w:EnableMouse(true)
   w:RegisterForDrag("LeftButton")
