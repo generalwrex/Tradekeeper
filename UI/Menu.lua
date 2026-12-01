@@ -592,6 +592,12 @@ function BuildPopout(parent)
       end, 18)
       copy:SetPoint("RIGHT", apply, "LEFT", -4, 0)
       p.copyFrom = copy
+      -- title on the left so the buttons never cover it ("Sorting: Leatherworking" fits)
+      if rawget(header, "Title") then
+        header.Title:ClearAllPoints()
+        header.Title:SetPoint("LEFT", header, "LEFT", 10, 0)
+        header.Title:SetJustifyH("LEFT")
+      end
     end
     header:SetPoint("TOPLEFT", x0, y)
     y = y - 26

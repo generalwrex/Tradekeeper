@@ -52,13 +52,31 @@ local function ActiveSteps()
 end
 
 local function Build()
-  glow = CreateFrame("Frame", "TradekeeperTourGlow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  -- plain gold lines + a faint fill, pulsing (a backdrop border didn't show in game)
+  glow = CreateFrame("Frame", "TradekeeperTourGlow", UIParent)
   glow:SetFrameStrata("FULLSCREEN_DIALOG")
-  if glow.SetBackdrop then
-    glow:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 16 })
-    glow:SetBackdropBorderColor(1, 0.82, 0, 1)
-  end
   glow:EnableMouse(false)
+  local fill = glow:CreateTexture(nil, "BACKGROUND")
+  fill:SetAllPoints()
+  fill:SetColorTexture(1, 0.82, 0, 0.12)
+  local function Edge(p1, p2, w, h)
+    local t = glow:CreateTexture(nil, "OVERLAY")
+    t:SetColorTexture(1, 0.82, 0, 1)
+    t:SetPoint(p1); t:SetPoint(p2)
+    if w then t:SetWidth(w) else t:SetHeight(h) end
+  end
+  Edge("TOPLEFT", "TOPRIGHT", nil, 2)
+  Edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 2)
+  Edge("TOPLEFT", "BOTTOMLEFT", 2)
+  Edge("TOPRIGHT", "BOTTOMRIGHT", 2)
+  local ag = glow.CreateAnimationGroup and glow:CreateAnimationGroup()
+  local a = type(ag) == "table" and ag.CreateAnimation and ag:CreateAnimation("Alpha")
+  if type(a) == "table" then
+    ag:SetLooping("BOUNCE")
+    a:SetFromAlpha(1); a:SetToAlpha(0.35); a:SetDuration(0.7)
+    glow:SetScript("OnShow", function() ag:Play() end)
+    glow:SetScript("OnHide", function() ag:Stop() end)
+  end
   glow:Hide()
 
   local c = CreateFrame("Frame", "TradekeeperTour", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
