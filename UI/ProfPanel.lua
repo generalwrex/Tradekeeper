@@ -120,6 +120,11 @@ function StyleTabLikeProfTab(tab, src)
     if w and w > 0 and h and h > 0 and n < 2 then mine:SetSize(w, h) end
     mine:SetDrawLayer(icon:GetDrawLayer())
     local mask = icon.GetMaskTexture and icon:GetNumMaskTextures() > 0 and icon:GetMaskTexture(1)
+    -- a mask left from the bank-tab look has the wrong shape here
+    if rawget(tab, "skMask") and not rawget(tab, "skProfMask") and mine.RemoveMaskTexture then
+      mine:RemoveMaskTexture(tab.skMask)
+      tab.skMask = nil
+    end
     if mask and mine.AddMaskTexture and not rawget(tab, "skMask") then
       local ok, m = pcall(tab.CreateMaskTexture, tab)
       if ok and m then
@@ -128,6 +133,7 @@ function StyleTabLikeProfTab(tab, src)
         m:SetAllPoints(mine)
         mine:AddMaskTexture(m)
         tab.skMask = m
+        tab.skProfMask = true
       end
     end
   end
@@ -159,27 +165,45 @@ function ProfTabInfo()
   if profTab then print("Ours copies: " .. tostring(rawget(profTab, "skProfStyled") and (rawget(profTab, "skProfStyled"):GetName() or "a tab") or "nothing (plain look)")) end
 end
 
--- Under the profession window's own tabs, in their column, with their spacing. Without them:
--- bottom of the window's right edge.
+-- Bottom of the window's right edge (he wants it there), wearing the window's own tab art
+-- and in their column. The window builds its tabs a moment after it opens, so until they
+-- exist we keep looking (RetryProfTab) instead of settling for the plain look.
+local retrying
 local function PlaceProfTab(host)
   local tabs = FindProfSideTabs(host)
   local last = tabs[#tabs]
+  local x
   if last and Safely("tab art", StyleTabLikeProfTab, profTab, last) and rawget(profTab, "skProfStyled") then
-    local gap = 4
-    local prev = tabs[#tabs - 1]
-    if prev and prev:GetBottom() and last:GetTop() then gap = math.max(0, math.floor(prev:GetBottom() - last:GetTop() + 0.5)) end
-    profTab:ClearAllPoints()
-    profTab:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -gap)
-    return
+    if rawget(profTab, "skBg") then profTab.skBg:Hide() end
+    local left, right = last:GetLeft(), host:GetRight()
+    if left and right then x = left - right end
+  elseif not rawget(profTab, "skProfStyled") then
+    Safely("tab art", StyleTabLikeBank, profTab)
+    if rawget(profTab, "skStyled") then Safely("tab icon", AlignTabIcon, profTab) end
   end
-  Safely("tab art", StyleTabLikeBank, profTab)
-  if rawget(profTab, "skStyled") then Safely("tab icon", AlignTabIcon, profTab) end
+  if not x then
+    x = 0
+    local close = rawget(host, "CloseButton")
+    local closeRight, right = close and close.GetRight and close:GetRight(), host:GetRight()
+    if closeRight and right then x = closeRight - right + 1 end
+  end
   profTab:ClearAllPoints()
-  local x = 0
-  local close = rawget(host, "CloseButton")
-  local closeRight, right = close and close.GetRight and close:GetRight(), host:GetRight()
-  if closeRight and right then x = closeRight - right + 1 end
   profTab:SetPoint("BOTTOMLEFT", host, "BOTTOMRIGHT", x, 40)
+  return last ~= nil
+end
+
+local function RetryProfTab(host, tries)
+  if retrying or rawget(profTab, "skProfStyled") then return end
+  retrying = true
+  local n = 0
+  local function Try()
+    n = n + 1
+    if not host:IsShown() or rawget(profTab, "skProfStyled") then retrying = false return end
+    Safely("profession tab", PlaceProfTab, host)
+    if rawget(profTab, "skProfStyled") or n >= (tries or 20) then retrying = false return end
+    C_Timer.After(0.25, Try)
+  end
+  C_Timer.After(0.05, Try)
 end
 
 local function OpenMenuHere(host)
@@ -217,8 +241,10 @@ function UpdateProfButton()
     end)
     profTab:SetScript("OnLeave", GameTooltip_Hide)
     host:HookScript("OnHide", function() if profTab then profTab:SetChecked(false) end end)
+    host:HookScript("OnShow", function() if profTab then RetryProfTab(host) end end)
   end
   PlaceProfTab(host)
+  RetryProfTab(host)
   profTab:SetShown(db.profTab and true or false)
   RefreshProfPanel()
 end
