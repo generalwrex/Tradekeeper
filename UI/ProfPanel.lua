@@ -107,115 +107,86 @@ local function TabIcon(src)
   end
 end
 
--- Copy every piece of one of the window's tabs onto ours: frame art, highlight, the "checked"
--- glow (shown while our menu is open) and the icon's place and mask
+-- Rebuild one of the window's tabs on ours, piece by piece: every texture of theirs (by atlas
+-- when it has one) at the exact spot it sits on their tab, then our icon where theirs is,
+-- trimmed by the same mask. Measured on screen (their anchors point at their own pieces).
+-- Anything from the plain look (backdrop border + dark fill) is hidden first.
 function StyleTabLikeProfTab(tab, src)
-  -- restyle when their size changed since we copied (the art was sized from it)
   local sw, sh = src:GetSize()
   local key = math.floor((sw or 0) + 0.5) .. "x" .. math.floor((sh or 0) + 0.5)
   if rawget(tab, "skProfStyled") == src and rawget(tab, "skProfSize") == key then return true end
-  tab.skProfSize = key
-  if tab.SetBackdrop then tab:SetBackdrop(nil) end
-  for _, old in ipairs(rawget(tab, "skCopied") or {}) do old:Hide() end
-  local copied = {}
-  -- their tabs can be scaled; everything below is copied in their units, so use their scale
-  if src.GetEffectiveScale and tab.GetParent and tab:GetParent() then
-    local pe, se = tab:GetParent():GetEffectiveScale(), src:GetEffectiveScale()
-    if type(pe) == "number" and pe > 0 and type(se) == "number" and se > 0 then tab:SetScale(se / pe) end
+  local sl, st = src:GetLeft(), src:GetTop()
+  if not (sl and st and sw and sw > 0) then return false end
+  -- same scale as theirs, so their sizes and offsets mean the same on ours
+  local parent = tab:GetParent()
+  local pe, se = parent and parent:GetEffectiveScale(), src:GetEffectiveScale()
+  if type(pe) == "number" and pe > 0 and type(se) == "number" and se > 0 then tab:SetScale(se / pe) end
+  tab:SetSize(sw, sh)
+  -- clear the plain look and any earlier copy
+  if tab.SetBackdrop then pcall(tab.SetBackdrop, tab, nil) end
+  local mine = tab.skIcon
+  for _, r in ipairs({ tab:GetRegions() }) do
+    if r ~= mine and r.Hide then r:Hide() end
   end
-  tab:SetSize(src:GetSize())
+  if rawget(tab, "skMask") and mine.RemoveMaskTexture then pcall(mine.RemoveMaskTexture, mine, tab.skMask) end
+  tab.skMask, tab.skSelected = nil, nil
+
+  local function Rect(r)
+    local l, t, rr, b = r:GetLeft(), r:GetTop(), r:GetRight(), r:GetBottom()
+    if not (l and t and rr and b) or rr - l <= 0 or t - b <= 0 then return nil end
+    return l - sl, t - st, rr - l, t - b
+  end
+  local function Place(t, r)
+    local x, y, w, h = Rect(r)
+    t:ClearAllPoints()
+    if x then t:SetPoint("TOPLEFT", tab, "TOPLEFT", x, y); t:SetSize(w, h) else t:SetAllPoints(tab) end
+  end
+
   local icon = TabIcon(src)
-  local special = {}
-  local checked = src.GetCheckedTexture and src:GetCheckedTexture()
-  local pushed = src.GetPushedTexture and src:GetPushedTexture()
-  local hl = src.GetHighlightTexture and src:GetHighlightTexture()
-  -- Forever's tabs keep these as keys instead (SelectedTexture / TabGlow, HighlightTexture)
-  checked = checked or rawget(src, "SelectedTexture") or rawget(src, "TabGlow")
-  hl = hl or rawget(src, "HighlightTexture")
-  if rawget(src, "TabGlow") and rawget(src, "TabGlow") ~= checked then special[src.TabGlow] = "skip" end
-  if checked then special[checked] = "checked" end
-  if pushed then special[pushed] = "skip" end
-  if hl then special[hl] = "HIGHLIGHT" end
-  local function CopyFrom(region, owner)
-    if region == icon or region:GetObjectType() ~= "Texture" then return end
-    local what = special[region]
-    if what == "skip" then return end
-    local t = CopyTabPiece(region, owner, tab, what == "HIGHLIGHT" and "HIGHLIGHT" or nil)
-    copied[#copied + 1] = t
-    if what == "checked" then tab.skSelected = t; t:Hide()
-    elseif region.IsShown and not region:IsShown() then t:Hide() end
-  end
-  for _, r in ipairs({ src:GetRegions() }) do CopyFrom(r, src) end
-  -- a border kept on a child frame (drawn above the icon)
-  for _, child in ipairs({ src:GetChildren() }) do
-    if child:IsShown() and not child:IsMouseEnabled() then
-      for _, r in ipairs({ child:GetRegions() }) do CopyFrom(r, src) end
+  local selected = rawget(src, "SelectedTexture") or (src.GetCheckedTexture and src:GetCheckedTexture())
+  local hl = rawget(src, "HighlightTexture") or (src.GetHighlightTexture and src:GetHighlightTexture())
+  local glow = rawget(src, "TabGlow")
+  local copied = {}
+  for _, r in ipairs({ src:GetRegions() }) do
+    if r ~= icon and r ~= glow and r:GetObjectType() == "Texture" then
+      local atlas = r.GetAtlas and r:GetAtlas()
+      local isSel = r == selected or (atlas and atlas:find("selected"))
+      local isHl = r == hl or select(1, r:GetDrawLayer()) == "HIGHLIGHT"
+      if r:IsShown() or isSel or isHl then
+        local layer, sub = r:GetDrawLayer()
+        local t = tab:CreateTexture(nil, isHl and "HIGHLIGHT" or layer, nil, sub)
+        if atlas then t:SetAtlas(atlas) else t:SetTexture(r:GetTexture()); t:SetTexCoord(r:GetTexCoord()) end
+        t:SetVertexColor(r:GetVertexColor())
+        t:SetBlendMode(r:GetBlendMode())
+        Place(t, r)
+        copied[#copied + 1] = t
+        if isSel and not isHl then tab.skSelected = t; t:Hide() end
+      end
     end
   end
   tab.skCopied = copied
-  -- our icon where theirs is, trimmed by the same mask. Measured on screen: their anchors
-  -- point at pieces of their tab, which didn't map cleanly onto ours (icon sat low, square).
-  local mine = tab.skIcon
-  local function Rect(r)
-    local l, t, rr, b, sl, st = r:GetLeft(), r:GetTop(), r:GetRight(), r:GetBottom(), src:GetLeft(), src:GetTop()
-    if not (l and t and rr and b and sl and st) or rr - l <= 0 or t - b <= 0 then return nil end
-    return l - sl, t - st, rr - l, t - b
-  end
-  local mx, my, mw, mh = icon and Rect(icon)
-  if icon and mine and mx then
-    mine:ClearAllPoints()
+
+  if icon and mine then
+    mine:Show()
     mine:SetTexCoord(icon:GetTexCoord())
-    mine:SetPoint("TOPLEFT", tab, "TOPLEFT", mx, my)
-    mine:SetSize(mw, mh)
     mine:SetDrawLayer(icon:GetDrawLayer())
+    Place(mine, icon)
     local mask = rawget(src, "Mask") or (icon.GetNumMaskTextures and icon:GetNumMaskTextures() > 0 and icon:GetMaskTexture(1))
-    if rawget(tab, "skMask") and mine.RemoveMaskTexture then mine:RemoveMaskTexture(tab.skMask); tab.skMask:Hide(); tab.skMask = nil end
     if type(mask) == "table" and mine.AddMaskTexture then
       local ok, m = pcall(tab.CreateMaskTexture, tab)
       if ok and m then
         local atlas = mask.GetAtlas and mask:GetAtlas()
         if atlas then m:SetAtlas(atlas) else m:SetTexture(mask:GetTexture(), "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") end
-        local kx, ky, kw, kh = Rect(mask)
-        if kx then m:SetPoint("TOPLEFT", tab, "TOPLEFT", kx, ky); m:SetSize(kw, kh) else m:SetAllPoints(mine) end
-        mine:AddMaskTexture(m)
-        tab.skMask = m
-        tab.skProfMask = true
-      end
-    end
-  elseif icon and mine then
-    mine:ClearAllPoints()
-    mine:SetTexCoord(icon:GetTexCoord())
-    local n = icon:GetNumPoints() or 0
-    for k = 1, n do
-      local point, rel, relPoint, x, y = icon:GetPoint(k)
-      if rel == nil or rel == src or (rel.GetParent and rel:GetParent() == src) then rel = tab end
-      mine:SetPoint(point, rel, relPoint, x, y)
-    end
-    if n == 0 then mine:SetAllPoints(tab) end
-    local w, h = icon:GetSize()
-    if w and w > 0 and h and h > 0 and n < 2 then mine:SetSize(w, h) end
-    mine:SetDrawLayer(icon:GetDrawLayer())
-    local mask = icon.GetMaskTexture and icon:GetNumMaskTextures() > 0 and icon:GetMaskTexture(1)
-    -- a mask left from the bank-tab look has the wrong shape here
-    if rawget(tab, "skMask") and not rawget(tab, "skProfMask") and mine.RemoveMaskTexture then
-      mine:RemoveMaskTexture(tab.skMask)
-      tab.skMask = nil
-    end
-    if mask and mine.AddMaskTexture and not rawget(tab, "skMask") then
-      local ok, m = pcall(tab.CreateMaskTexture, tab)
-      if ok and m then
-        local atlas = mask.GetAtlas and mask:GetAtlas()
-        if atlas then m:SetAtlas(atlas) else m:SetTexture(mask:GetTexture(), "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") end
-        m:SetAllPoints(mine)
+        Place(m, mask)
         mine:AddMaskTexture(m)
         tab.skMask = m
         tab.skProfMask = true
       end
     end
   end
-  if tab.skHl then tab.skHl:Hide() end
   tab.skStyled = true
   tab.skProfStyled = src
+  tab.skProfSize = key
   return true
 end
 
