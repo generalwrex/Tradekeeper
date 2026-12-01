@@ -25,7 +25,7 @@ function BuildOptions()
   if window.SetTitle then window:SetTitle("Tradekeeper Settings") end
   if window.SetPortraitToAsset then window:SetPortraitToAsset(ICON)
   elseif window.SetPortraitTextureRaw then window:SetPortraitTextureRaw(ICON) end
-  window:SetSize(440, 840)
+  window:SetSize(440, 760)
   window:SetPoint("CENTER")
   TopWindow(window)
   window:SetMovable(true)
@@ -61,37 +61,30 @@ function BuildOptions()
   sub:SetText("Bank options are in the Tradekeeper menu (the tab on the bank window).")
 
   -- Everything else lives in the Tradekeeper menu on the bank window.
+  -- Same striped "Label ...... on" rows as the menu (one per line; details in the tooltip)
   local opts = {
-    { "button", "Show the Tradekeeper tab on the bank window" },
-    { "profTab", "Show the Tradekeeper tab on profession windows" },
-    { "guildButton", "Show the Tradekeeper tab on the guild bank" },
-    { "sellTooltip", "Show your sell and destroy marks in tooltips" },
-    { "sellButton", "Coin button in the menu (Marked Items)" },
-    { "vendorAsk", "Open Marked Items at vendors (when marked things are in bags)" },
-    { "bagClickMenu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu", advanced = true },
-    { "showErrors", "Also mention errors in chat (always saved for /tk bug)", advanced = true },
-    { "ledgerTooltip", "Show your characters' counts in item tooltips" },
-    { "matchBankBg", "Menu uses the bank's background (off = plain dark)", advanced = true },
-    { "allProfTabs", "Show tabs for professions this character doesn't have", advanced = true },
-    { "bankTools", "Bank profession tools (Forever doesn't need them in your bags)", advanced = true },
-    { "worldMenu", "/tk away from the bank opens the menu (off = this window)", advanced = true },
-    { "versionCheck", "Tell me when a newer Tradekeeper is out" },
+    { "button", "Tab on the bank window", "The Tradekeeper tab beside the bank. Off: /tk at the bank still works." },
+    { "profTab", "Tab on profession windows", "The Tradekeeper tab beside profession windows, and the menu next to them." },
+    { "guildButton", "Tab on the guild bank", "The Tradekeeper tab beside the guild bank (deposit, restock, Get Mats from it)." },
+    { "sellTooltip", "Sell / destroy marks in tooltips", "Item tooltips say when you marked something to sell or to destroy." },
+    { "sellButton", "Coin button in the menu", "The coin button in the menu opens Marked Items." },
+    { "vendorAsk", "Open Marked Items at vendors", "At a vendor, when marked things are in your bags, Marked Items opens beside it. Nothing happens until you click." },
+    { "bagClickMenu", "Ctrl + Alt + right-click item menu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu (mark, blacklist, stock target, bank area).", advanced = true },
+    { "showErrors", "Errors in chat", "Also mention errors in chat. They're always saved for /tk bug.", advanced = true },
+    { "ledgerTooltip", "Character counts in tooltips", "Item tooltips list how many each of your characters has (bags and bank)." },
+    { "matchBankBg", "Menu uses the bank's background", "Off: a plain dark background.", advanced = true },
+    { "allProfTabs", "Tabs for professions you don't have", "Show every profession's tab. Ones you don't have are just for looking.", advanced = true },
+    { "bankTools", "Bank profession tools", "Forever doesn't need tools in your bags, so they can go to the bank. Camp objects always stay.", advanced = true },
+    { "worldMenu", "/tk away from the bank opens the menu", "Off: /tk away from the bank opens this window instead.", advanced = true },
+    { "versionCheck", "Tell me when a newer version is out", "Only the version number is ever sent to other players." },
   }
   local prev = sub
   local boxes = {}
+  local ROW_W = 392
   for _, o in ipairs(opts) do
-    local key, label = o[1], o[2]
-    local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-    cb:SetSize(26, 26) -- the template's 32 px doesn't leave room for the blacklist below
-    cb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", prev == sub and -2 or 0, prev == sub and -12 or -1)
-    boxes[#boxes + 1] = { cb = cb, advanced = o.advanced }
-    local text = cb.Text or cb.text or cb:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    text:ClearAllPoints()
-    text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
-    text:SetText(label)
-    cb:SetScript("OnShow", function(self) Safely("settings", function() self:SetChecked(db[key]) end) end)
-    cb:SetScript("OnClick", function(self)
-      db[key] = self:GetChecked() and true or false
+    local key, label, tip = o[1], o[2], o[3]
+    local cb
+    cb = ToggleRow(panel, key, label, tip, function()
       if key == "button" then UpdateButton() end
       if key == "sellButton" and ns.RefreshPopout then Safely("menu", ns.RefreshPopout) end
       if key == "guildButton" and ns.UpdateGuildButton then Safely("guild button", ns.UpdateGuildButton) end
@@ -103,6 +96,9 @@ function BuildOptions()
       if key == "allProfTabs" and ns.RefreshPopout then Safely("menu", ns.RefreshPopout) end
       if key == "versionCheck" then Safely("version check", UpdateVersionCheck) end
     end)
+    cb:SetWidth(ROW_W)
+    cb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == sub and -12 or -2)
+    boxes[#boxes + 1] = { cb = cb, advanced = o.advanced }
     prev = cb
   end
 
@@ -115,7 +111,8 @@ function BuildOptions()
       b.cb:SetShown(show)
       if show then
         b.cb:ClearAllPoints()
-        b.cb:SetPoint("TOPLEFT", p, "BOTTOMLEFT", p == sub and -2 or 0, p == sub and -12 or -1)
+        b.cb:SetPoint("TOPLEFT", p, "BOTTOMLEFT", 0, p == sub and -12 or -2)
+        b.cb:Refresh()
         p = b.cb
       end
     end
