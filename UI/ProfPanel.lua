@@ -110,7 +110,11 @@ end
 -- Copy every piece of one of the window's tabs onto ours: frame art, highlight, the "checked"
 -- glow (shown while our menu is open) and the icon's place and mask
 function StyleTabLikeProfTab(tab, src)
-  if rawget(tab, "skProfStyled") == src then return true end
+  -- restyle when their size changed since we copied (the art was sized from it)
+  local sw, sh = src:GetSize()
+  local key = math.floor((sw or 0) + 0.5) .. "x" .. math.floor((sh or 0) + 0.5)
+  if rawget(tab, "skProfStyled") == src and rawget(tab, "skProfSize") == key then return true end
+  tab.skProfSize = key
   if tab.SetBackdrop then tab:SetBackdrop(nil) end
   for _, old in ipairs(rawget(tab, "skCopied") or {}) do old:Hide() end
   local copied = {}
@@ -217,6 +221,22 @@ local function PlaceProfTab(host)
   local x
   if last and Safely("tab art", StyleTabLikeProfTab, profTab, last) and rawget(profTab, "skProfStyled") then
     if rawget(profTab, "skBg") then profTab.skBg:Hide() end
+    -- same layer as theirs, so the window's border covers our tab's inner edge like it does theirs
+    if last.GetFrameStrata then
+      profTab:SetFrameStrata(last:GetFrameStrata())
+      profTab:SetFrameLevel(last:GetFrameLevel() or profTab:GetFrameLevel())
+    end
+    -- their tabs get their final height after we first copy them: keep matching it
+    local w, h = last:GetSize()
+    if w and w > 0 and h and h > 0 then profTab:SetSize(w, h) end
+    if not rawget(last, "skSizeHooked") and last.HookScript then
+      last.skSizeHooked = true
+      last:HookScript("OnSizeChanged", function(self, nw, nh)
+        if profTab and rawget(profTab, "skProfStyled") == self and nw and nw > 0 and nh and nh > 0 then
+          Safely("tab art", StyleTabLikeProfTab, profTab, self)
+        end
+      end)
+    end
     local left, right = last:GetLeft(), host:GetRight()
     if left and right then x = left - right end
   elseif not rawget(profTab, "skProfStyled") then
@@ -283,7 +303,12 @@ function UpdateProfButton()
     end)
     profTab:SetScript("OnLeave", GameTooltip_Hide)
     host:HookScript("OnHide", function() if profTab then profTab:SetChecked(false) end end)
-    host:HookScript("OnShow", function() if profTab then RetryProfTab(host) end end)
+    host:HookScript("OnShow", function()
+      if not profTab then return end
+      RetryProfTab(host)
+      -- once more after the window settles (their tabs' final size)
+      C_Timer.After(0.5, function() if host:IsShown() then Safely("profession tab", PlaceProfTab, host) end end)
+    end)
   end
   PlaceProfTab(host)
   RetryProfTab(host)
