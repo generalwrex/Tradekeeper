@@ -12,7 +12,7 @@ local W, H = 640, 520
 local LEFT_W = 196
 local GRID_X, GRID_Y, GRID_W, GRID_H = 228, -132, 392, 222
 local ZONE_ROWS = 9
-local CELL_MAX = 30
+local CELL_MAX = 37 -- a real bag slot
 
 local layoutWindow
 local selectedTab, selectedZone, brush = "b0", nil, "slot"
@@ -372,7 +372,7 @@ local function BuildLayout()
   w.zoneMore:SetWidth(LEFT_W); w.zoneMore:SetJustifyH("LEFT")
   w.zoneMore:SetText("No areas yet. Make one, then paint.")
 
-  local y0 = -84 - ZONE_ROWS * 21 - 4
+  local y0 = -84 - ZONE_ROWS * 21 - 20 -- room for the "...and N more" line above the buttons
   local newZone = SmallButton(w, "New area", 96, function()
     local z = NewZone(SelectedProf and SelectedProf() or nil)
     selectedZone = z.id
@@ -597,27 +597,22 @@ local function Cell(w, i)
   if c then return c end
   c = CreateFrame("Button", nil, w.grid)
   c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  -- looks like a bag slot: the game's empty-slot art, the item icon filling it, and the
+  -- area's color as a glowing border plus a light wash (so painted slots show over icons)
   c.bg = c:CreateTexture(nil, "BACKGROUND"); c.bg:SetAllPoints()
-  c.icon = c:CreateTexture(nil, "ARTWORK"); c.icon:SetPoint("TOPLEFT", 3, -3); c.icon:SetPoint("BOTTOMRIGHT", -3, 3)
-  c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  c.bg:SetTexture("Interface\\PaperDoll\\UI-Backpack-EmptySlot")
+  c.icon = c:CreateTexture(nil, "ARTWORK"); c.icon:SetAllPoints()
+  c.wash = c:CreateTexture(nil, "ARTWORK", nil, 2); c.wash:SetAllPoints()
+  c.glow = c:CreateTexture(nil, "OVERLAY")
+  c.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+  c.glow:SetBlendMode("ADD")
+  c.glow:SetPoint("CENTER")
+  c.edge = c:CreateTexture(nil, "BORDER"); c.edge:SetPoint("TOPLEFT", -1, 1); c.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+  c.edge:SetColorTexture(0, 0, 0, 0.9)
   c.pin = c:CreateTexture(nil, "OVERLAY"); c.pin:SetSize(8, 8); c.pin:SetPoint("TOPRIGHT", -1, -1)
   c.pin:SetColorTexture(1, 0.82, 0, 1)
   local hl = c:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.18)
-  c:SetScript("OnMouseDown", function(self, mouse)
-    Safely("layout paint", function()
-      dragging = mouse == "RightButton" and "erase" or "paint"
-      Apply(selectedTab, self.slot, dragging)
-    end)
-  end)
-  c:SetScript("OnMouseUp", function() dragging = nil end)
-  c:SetScript("OnReceiveDrag", function(self)
-    Safely("layout pin", function()
-      local t, id = GetCursorInfo()
-      if t == "item" then ClearCursor(); PinItem(id, selectedTab, self.slot); RefreshLayout() end
-    end)
-  end)
-  c:SetScript("OnEnter", function(self)
-    if dragging and brush ~= "pin" and brush ~= "bag" then Safely("layout paint", Apply, selectedTab, self.slot, dragging) end
+  local function ShowTip(self)
     local key = SlotKey(selectedTab, self.slot)
     local l = Layout()
     local z = l.slots[key] and ZoneByID(l.slots[key])
@@ -629,6 +624,24 @@ local function Cell(w, i)
     if pinned then GameTooltip:AddLine("Pinned: " .. ItemName(pinned), 1, 0.82, 0) end
     if id then GameTooltip:AddLine("Now: " .. ItemName(id), 0.6, 0.6, 0.6) end
     GameTooltip:Show()
+  end
+  c:SetScript("OnMouseDown", function(self, mouse)
+    Safely("layout paint", function()
+      dragging = mouse == "RightButton" and "erase" or "paint"
+      Apply(selectedTab, self.slot, dragging)
+      ShowTip(self) -- the tooltip says what the slot is now, not before the click
+    end)
+  end)
+  c:SetScript("OnMouseUp", function() dragging = nil end)
+  c:SetScript("OnReceiveDrag", function(self)
+    Safely("layout pin", function()
+      local t, id = GetCursorInfo()
+      if t == "item" then ClearCursor(); PinItem(id, selectedTab, self.slot); RefreshLayout() end
+    end)
+  end)
+  c:SetScript("OnEnter", function(self)
+    if dragging and brush ~= "pin" and brush ~= "bag" then Safely("layout paint", Apply, selectedTab, self.slot, dragging) end
+    Safely("layout tip", ShowTip, self)
   end)
   c:SetScript("OnLeave", GameTooltip_Hide)
   w.cells[i] = c
@@ -655,8 +668,15 @@ function RefreshLayout()
     end
   end
   w.zoneMore:SetShown(#l.zones == 0 or #l.zones > ZONE_ROWS)
-  if #l.zones > ZONE_ROWS then w.zoneMore:SetText("+" .. (#l.zones - ZONE_ROWS) .. " more (delete some to see them)")
-  else w.zoneMore:SetText("No areas yet. Make one, then paint.") end
+  w.zoneMore:ClearAllPoints()
+  if #l.zones > ZONE_ROWS then
+    w.zoneMore:SetPoint("TOPLEFT", 18, -84 - ZONE_ROWS * 21)
+    w.zoneMore:SetText("+" .. (#l.zones - ZONE_ROWS) .. " more (delete some to see them)")
+  else
+    -- empty list: say so where the first area would be
+    w.zoneMore:SetPoint("TOPLEFT", 18, -88)
+    w.zoneMore:SetText("No areas yet. Make one, then paint.")
+  end
   local z = selectedZone and ZoneByID(selectedZone)
   w.delete:SetEnabled(z ~= nil)
   w.nameBox:SetShown(z ~= nil)
@@ -706,15 +726,21 @@ function RefreshLayout()
     else
       c.slot = i
       c:ClearAllPoints()
-      c:SetSize(size - 2, size - 2)
-      c:SetPoint("TOPLEFT", w.grid, "TOPLEFT", ((i - 1) % cols) * size, -math.floor((i - 1) / cols) * size)
+      c:SetSize(size - 4, size - 4) -- a gap between slots, like a bag window
+      c:SetPoint("TOPLEFT", w.grid, "TOPLEFT", ((i - 1) % cols) * size + 2, -math.floor((i - 1) / cols) * size - 2)
+      c.glow:SetSize((size - 4) * 1.8, (size - 4) * 1.8)
       local key = SlotKey(selectedTab, i)
       local zone = l.slots[key] and ZoneByID(l.slots[key])
       if zone then
         local r, g, b = ZoneColor(zone)
-        c.bg:SetColorTexture(r, g, b, zone.id == selectedZone and 0.75 or 0.45)
+        local on = zone.id == selectedZone
+        c.glow:SetVertexColor(r, g, b, on and 1 or 0.7)
+        c.glow:Show()
+        c.wash:SetColorTexture(r, g, b, on and 0.35 or 0.22)
+        c.wash:Show()
       else
-        c.bg:SetColorTexture(0.12, 0.12, 0.14, 0.9)
+        c.glow:Hide()
+        c.wash:Hide()
       end
       local pinned = PinnedAt(key)
       local id = SnapItem(selectedTab, i)

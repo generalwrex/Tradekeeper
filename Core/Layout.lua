@@ -285,9 +285,8 @@ function LayoutColumns(place)
   local l = Layout()
   if l.cols[place] then return l.cols[place] end
   if not IsBankPlace(place) then return 4 end
-  local n = (db.bankSizes and db.bankSizes[place]) or 0
-  if n >= 98 then return 14 elseif n >= 48 then return 12 elseif n >= 28 then return 7 end
-  return 4
+  -- Forever's bank window shows 8 per row (seen in game 2026-11-30), bank bags too
+  return 8
 end
 
 -- Copy another character's layout (areas, pins and settings) onto this character

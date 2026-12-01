@@ -92,7 +92,6 @@ DEFAULTS = {
   quiet = false,          -- hide the summary message
   allProfTabs = false,    -- menu shows tabs for professions you don't have too
   bankTools = false,      -- bank profession tools (Forever doesn't need them in your bags)
-  versionCheck = true,    -- tell me when a newer Tradekeeper is out (hidden channel; only the version number is sent)
   worldMenu = true,       -- /tk away from the bank opens the menu (off: the Settings window)
   showErrors = false,     -- also mention errors in chat (always saved for /tk bug)
   -- mode = "simple" | "advanced": picked in the setup (nil until then = everything shows)

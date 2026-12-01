@@ -125,8 +125,6 @@ local function BuildSetup()
     AutoAll, function() SetAutoAll(not AutoAll()) end)
   Row("Open Marked Items at vendors", "Things you mark to sell or destroy get offered at any vendor. Nothing happens until you click.",
     function() return db.vendorAsk end, function() db.vendorAsk = not db.vendorAsk end)
-  Row("Tell me when a new version is out", "Only the version number is ever sent to other players.",
-    function() return db.versionCheck end, function() db.versionCheck = not db.versionCheck; Safely("version check", UpdateVersionCheck) end)
   Row("Show the chat summary", "A line in chat saying what moved (nothing when nothing moved).",
     function() return not db.quiet end, function() db.quiet = not db.quiet end)
   local themeLabel = p2:CreateFontString(nil, "OVERLAY", "GameFontNormal")

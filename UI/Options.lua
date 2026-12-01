@@ -25,7 +25,7 @@ function BuildOptions()
   if window.SetTitle then window:SetTitle("Tradekeeper Settings") end
   if window.SetPortraitToAsset then window:SetPortraitToAsset(ICON)
   elseif window.SetPortraitTextureRaw then window:SetPortraitTextureRaw(ICON) end
-  window:SetSize(440, 760)
+  window:SetSize(440, 740)
   window:SetPoint("CENTER")
   TopWindow(window)
   window:SetMovable(true)
@@ -71,12 +71,11 @@ function BuildOptions()
     { "vendorAsk", "Open Marked Items at vendors", "At a vendor, when marked things are in your bags, Marked Items opens beside it. Nothing happens until you click." },
     { "bagClickMenu", "Ctrl + Alt + right-click item menu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu (mark, blacklist, stock target, bank area).", advanced = true },
     { "showErrors", "Errors in chat", "Also mention errors in chat. They're always saved for /tk bug.", advanced = true },
-    { "ledgerTooltip", "Character counts in tooltips", "Item tooltips list how many each of your characters has (bags and bank)." },
     { "matchBankBg", "Menu uses the bank's background", "Off: a plain dark background.", advanced = true },
     { "allProfTabs", "Tabs for professions you don't have", "Show every profession's tab. Ones you don't have are just for looking.", advanced = true },
     { "bankTools", "Bank profession tools", "Forever doesn't need tools in your bags, so they can go to the bank. Camp objects always stay.", advanced = true },
     { "worldMenu", "/tk away from the bank opens the menu", "Off: /tk away from the bank opens this window instead.", advanced = true },
-    { "versionCheck", "Tell me when a newer version is out", "Only the version number is ever sent to other players." },
+    { "ledgerTooltip", "Character counts in tooltips", "Item tooltips list how many each of your characters has (bags and bank)." },
   }
   local prev = sub
   local boxes = {}
@@ -94,7 +93,6 @@ function BuildOptions()
       end
       if key == "matchBankBg" and ns.ApplyBackground then ns.ApplyBackground() end
       if key == "allProfTabs" and ns.RefreshPopout then Safely("menu", ns.RefreshPopout) end
-      if key == "versionCheck" then Safely("version check", UpdateVersionCheck) end
     end)
     cb:SetWidth(ROW_W)
     cb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == sub and -12 or -2)
@@ -106,6 +104,12 @@ function BuildOptions()
   local lastBox = prev
   local function LayoutBoxes()
     local p = sub
+    local hidden = 0
+    for _, b in ipairs(boxes) do
+      if b.advanced and IsSimple() then hidden = hidden + 1 end
+    end
+    -- the window closes up too (no empty gap at the bottom in Simple)
+    window:SetHeight(740 - hidden * (ROW_H + 2))
     for _, b in ipairs(boxes) do
       local show = not (b.advanced and IsSimple())
       b.cb:SetShown(show)

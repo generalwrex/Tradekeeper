@@ -22,7 +22,7 @@ It works for every profession: Enchanting, Tailoring, Leatherworking, Blacksmith
 *   Enchanting extras: keep your max-level mats, and bank old runed rods once you have the next one
 *   Two looks: Classic and Modern
 *   A blacklist for anything you never want touched
-*   Tells you when a newer version is out. The only thing it sends to other players is its version number, and you can turn that off
+*   Tells you when a newer version is out. The only thing it sends to other players is its version number
 
 ## How to use it
 
