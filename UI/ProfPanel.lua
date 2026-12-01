@@ -39,8 +39,17 @@ function FindProfSideTabs(host)
   local function Check(f)
     if not f or seen[f] or f == profTab then return end
     seen[f] = true
-    if not (f.IsObjectType and (f:IsObjectType("Button") or f:IsObjectType("CheckButton"))) then return end
-    if not f:IsShown() then return end
+    if not (f.IsObjectType and f.IsShown and f:IsShown()) then return end
+    -- Forever's side tabs (ProfessionsFrame.ProfessionsOverviewTab and friends) carry the same
+    -- pieces as the bank's tab: Background, Icon, SelectedTexture. Match those first.
+    local function Tex(k) local r = rawget(f, k) return type(r) == "table" and r.GetObjectType and r:GetObjectType() == "Texture" end
+    if Tex("Icon") and (Tex("Background") or Tex("SelectedTexture")) then
+      local left, hostLeft, w, h = f:GetLeft(), host:GetLeft(), f:GetWidth(), f:GetHeight()
+      if left and hostLeft and w and h and w >= 24 and w <= 80 and h >= 24 and h <= 80
+        and left > hostLeft + host:GetWidth() * 0.5 then found[#found + 1] = f end
+      return
+    end
+    if not (f:IsObjectType("Button") or f:IsObjectType("CheckButton")) then return end
     local left, w, h = f:GetLeft(), f:GetWidth(), f:GetHeight()
     if left and w and h and left >= right - 12 and left <= right + 40 and w >= 24 and w <= 80 and h >= 24 and h <= 80 then
       found[#found + 1] = f
@@ -52,7 +61,34 @@ function FindProfSideTabs(host)
       if depth > 0 then Walk(child, depth - 1) end
     end
   end
-  Walk(host, 2)
+  -- Forever names them: ProfessionsFrame.ProfessionsOverviewTab, .Professions1Tab, .Professions2Tab...
+  for _, key in ipairs({ "ProfessionsOverviewTab" }) do
+    local t = rawget(host, key)
+    if type(t) == "table" and t.IsShown and t:IsShown() then seen[t] = true; found[#found + 1] = t end
+  end
+  for i = 1, 16 do
+    local t = rawget(host, "Professions" .. i .. "Tab")
+    if type(t) == "table" and t.IsShown and t:IsShown() then seen[t] = true; found[#found + 1] = t end
+  end
+  if #found == 0 then Walk(host, 2) end
+  -- On Forever these tabs don't live inside the window: look at every frame on screen,
+  -- keeping buttons in the window's height range (not above or below it)
+  if #found == 0 and EnumerateFrames then
+    local top, bottom = host:GetTop(), host:GetBottom()
+    local f = EnumerateFrames()
+    while f do
+      if top and bottom and not (f.IsForbidden and f:IsForbidden()) then
+        local ft = f.GetTop and f:GetTop()
+        if ft and ft <= top + 4 and ft >= bottom then Check(f) end
+      end
+      f = EnumerateFrames(f)
+    end
+  end
+  -- ours and the menu never count
+  for i = #found, 1, -1 do
+    local f = found[i]
+    if f == profTab or (popout and (f == popout or f:GetParent() == popout)) then table.remove(found, i) end
+  end
   table.sort(found, function(a, b) return (a:GetTop() or 0) > (b:GetTop() or 0) end)
   return found
 end
@@ -84,6 +120,10 @@ function StyleTabLikeProfTab(tab, src)
   local checked = src.GetCheckedTexture and src:GetCheckedTexture()
   local pushed = src.GetPushedTexture and src:GetPushedTexture()
   local hl = src.GetHighlightTexture and src:GetHighlightTexture()
+  -- Forever's tabs keep these as keys instead (SelectedTexture / TabGlow, HighlightTexture)
+  checked = checked or rawget(src, "SelectedTexture") or rawget(src, "TabGlow")
+  hl = hl or rawget(src, "HighlightTexture")
+  if rawget(src, "TabGlow") and rawget(src, "TabGlow") ~= checked then special[src.TabGlow] = "skip" end
   if checked then special[checked] = "checked" end
   if pushed then special[pushed] = "skip" end
   if hl then special[hl] = "HIGHLIGHT" end
@@ -150,7 +190,9 @@ function ProfTabInfo()
   local tabs = FindProfSideTabs(host)
   Print(("Profession window side tabs found: %d"):format(#tabs))
   for i, t in ipairs(tabs) do
-    print(("%d. %s %s %dx%d top %d"):format(i, tostring(t:GetName()), t:GetObjectType(), t:GetWidth() or 0, t:GetHeight() or 0, t:GetTop() or 0))
+    local parent = t:GetParent()
+    print(("%d. %s %s %dx%d top %d parent %s"):format(i, tostring(t:GetName()), t:GetObjectType(), t:GetWidth() or 0, t:GetHeight() or 0, t:GetTop() or 0,
+      tostring(parent and (parent:GetName() or parent:GetObjectType()))))
     if i == #tabs then
       for _, r in ipairs({ t:GetRegions() }) do
         if r:GetObjectType() == "Texture" then
