@@ -45,6 +45,7 @@ UI\Ledger.lua
 UI\Options.lua
 UI\GetMats.lua
 UI\Layout.lua
+UI\BagPaint.lua
 UI\Marks.lua
 UI\Guild.lua
 UI\ProfPanel.lua

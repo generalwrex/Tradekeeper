@@ -1,0 +1,320 @@
+-- Tradekeeper by generalwrex. Created 2026-11-30.
+-- Read the LICENSE file before using any of this code.
+-- Tradekeeper: UI/BagPaint.lua
+-- Paint the layout right on your own bag windows, whatever draws them (the game's bags or a
+-- bag addon). We find the item buttons on screen, work out which bag and slot each one is
+-- (every addon keeps that a bit differently), check it against what the game says is in that
+-- slot, and lay a colored overlay on top that you click to paint. When a bag addon's buttons
+-- can't be read, we say so and leave it alone (the Layout grid still works).
+
+local ADDON, ns = ...
+ns.env = ns.env or setmetatable({ ADDON = ADDON, ns = ns }, { __index = _G })
+setfenv(1, ns.env)
+
+-- Bag addons we name in messages (folder name, shown name)
+local BAG_ADDONS = {
+  { "BetterBags", "BetterBags" }, { "Bagnon", "Bagnon" }, { "Baganator", "Baganator" },
+  { "ArkInventory", "ArkInventory" }, { "AdiBags", "AdiBags" }, { "Combuctor", "Combuctor" },
+  { "ElvUI", "ElvUI" }, { "Inventorian", "Inventorian" }, { "OneBag3", "OneBag" },
+  { "Sorted", "Sorted" }, { "cargBags_Nivaya", "cargBags" }, { "LiteBag", "LiteBag" },
+}
+
+local function Loaded(name)
+  if C_AddOns and C_AddOns.IsAddOnLoaded then return C_AddOns.IsAddOnLoaded(name) end
+  return IsAddOnLoaded and IsAddOnLoaded(name)
+end
+
+-- The bag addon in use (nil = the game's own bags)
+function BagAddonName()
+  for _, a in ipairs(BAG_ADDONS) do
+    if Loaded(a[1]) then return a[2] end
+  end
+end
+
+-- False once we've looked at that addon's open bags and couldn't read a single slot
+function BagPaintWorks()
+  local name = BagAddonName()
+  return not (name and db.bagPaintBroken and db.bagPaintBroken[name])
+end
+
+------------------------------------------------------------------------
+-- Which bag and slot an item button is
+------------------------------------------------------------------------
+local function Num(v) return type(v) == "number" and v or nil end
+
+local function ButtonIcon(b)
+  for _, k in ipairs({ "icon", "Icon", "IconTexture" }) do
+    local r = rawget(b, k)
+    if type(r) == "table" and r.GetTexture then return r end
+  end
+  local name = b.GetName and b:GetName()
+  return name and _G[name .. "IconTexture"]
+end
+
+-- bag, slot, or nil when it isn't a bag slot we can trust
+function ButtonBagSlot(b)
+  local bag, slot
+  -- the game's template and most addons built on it (BetterBags, Bagnon, Baganator, Combuctor)
+  if type(b.GetBagID) == "function" then
+    local ok, v = pcall(b.GetBagID, b)
+    bag = ok and Num(v) or nil
+  end
+  -- fields other addons use (ElvUI bagID/slotID, AdiBags bag/slot)
+  bag = bag or Num(rawget(b, "bagID")) or Num(rawget(b, "bagId")) or Num(rawget(b, "bag"))
+  slot = Num(rawget(b, "slotID")) or Num(rawget(b, "slotId")) or Num(rawget(b, "slot"))
+  if bag and not slot and b.GetID then slot = b:GetID() end
+  if not (bag and slot and slot >= 1) then return nil end
+  if slot > (GetNumSlots(bag) or 0) then return nil end
+  -- check: the picture on the button is what the game says is in that slot
+  local icon = ButtonIcon(b)
+  local shown = icon and icon:IsShown() and icon:GetTexture()
+  local info = C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(bag, slot)
+  local real = info and info.iconFileID
+  if shown and real and type(shown) == "number" and shown ~= real then return nil end
+  return bag, slot
+end
+
+------------------------------------------------------------------------
+-- Overlays
+------------------------------------------------------------------------
+local painting = false
+local overlays, byButton = {}, {}
+local held -- "paint" | "erase" while a mouse button is down
+local banner, ticker, lastScan = nil, nil, 0
+
+function BagPainting() return painting end
+-- the overlay sitting on a bag button (tools and tests)
+function BagPaintOverlayFor(button) return byButton[button] end
+
+local function Overlay(i)
+  local o = overlays[i]
+  if o then return o end
+  o = CreateFrame("Button", nil, UIParent)
+  o.skOverlay = true -- never mistaken for a bag slot when we scan
+  o:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  o.wash = o:CreateTexture(nil, "ARTWORK"); o.wash:SetAllPoints()
+  o.glow = o:CreateTexture(nil, "OVERLAY")
+  o.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+  o.glow:SetBlendMode("ADD")
+  o.glow:SetPoint("CENTER")
+  o.pin = o:CreateTexture(nil, "OVERLAY", nil, 2); o.pin:SetSize(8, 8); o.pin:SetPoint("TOPRIGHT", -1, -1)
+  o.pin:SetColorTexture(1, 0.82, 0, 1)
+  local hl = o:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.2)
+  local function Tip(self)
+    if not self.place then return end
+    local key = SlotKey(self.place, self.slot)
+    local z = Layout().slots[key] and ZoneByID(Layout().slots[key])
+    local pinned = PinnedAt(key)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(PlaceName(self.place) .. ", slot " .. self.slot)
+    GameTooltip:AddLine(z and ("Area: " .. ZoneLabel(z)) or "Free slot", 1, 1, 1)
+    if pinned then GameTooltip:AddLine("Pinned: " .. ItemName(pinned), 1, 0.82, 0) end
+    local id = GetItemIDAt(self.bag, self.slot)
+    if id then GameTooltip:AddLine("Now: " .. ItemName(id), 0.6, 0.6, 0.6) end
+    GameTooltip:AddLine("Left: paint   Right: clear   Esc: stop", 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end
+  o:SetScript("OnMouseDown", function(self, mouse)
+    Safely("bag paint", function()
+      held = mouse == "RightButton" and "erase" or "paint"
+      LayoutApplyOnBag(self.place, self.slot, held)
+      Tip(self)
+    end)
+  end)
+  o:SetScript("OnMouseUp", function() held = nil end)
+  o:SetScript("OnEnter", function(self)
+    if held and IsMouseButtonDown and (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")) then
+      local _, b = LayoutSelection()
+      if b ~= "bag" and b ~= "pin" then Safely("bag paint", LayoutApplyOnBag, self.place, self.slot, held) end
+    else
+      held = nil
+    end
+    Safely("bag paint tip", Tip, self)
+  end)
+  o:SetScript("OnLeave", GameTooltip_Hide)
+  overlays[i] = o
+  return o
+end
+
+local function Paint(o)
+  local key = SlotKey(o.place, o.slot)
+  local l = Layout()
+  local z = l.slots[key] and ZoneByID(l.slots[key])
+  local sel = LayoutSelection()
+  local w, h = o:GetSize()
+  o.glow:SetSize((w or 30) * 1.8, (h or 30) * 1.8)
+  if z then
+    local r, g, b = ZoneColor(z)
+    local on = z.id == sel
+    o.glow:SetVertexColor(r, g, b, on and 1 or 0.7); o.glow:Show()
+    o.wash:SetColorTexture(r, g, b, on and 0.4 or 0.25); o.wash:Show()
+  else
+    o.glow:Hide()
+    o.wash:SetColorTexture(0, 0, 0, 0.25); o.wash:Show() -- unpainted slots a little dark, so painted ones stand out
+  end
+  o.pin:SetShown(PinnedAt(key) ~= nil)
+end
+
+-- Every visible bag slot button, read once (the scan is the slow part; overlays follow their buttons)
+local function Scan()
+  lastScan = GetTime()
+  local found, seen = {}, {}
+  local f = EnumerateFrames()
+  while f do
+    if not rawget(f, "skOverlay") and not (f.IsForbidden and f:IsForbidden()) and f.IsVisible and f:IsVisible() and f.IsObjectType
+      and (f:IsObjectType("Button") or f:IsObjectType("ItemButton")) then
+      local w, h = f:GetSize()
+      if w and h and w >= 16 and w <= 80 and math.abs(w - h) <= 4 then
+        local bag, slot = ButtonBagSlot(f)
+        local place = bag and PlaceOf(bag)
+        if place then
+          local key = SlotKey(place, slot)
+          -- BetterBags and others stack two buttons on one slot: keep the top one
+          local other = seen[key]
+          if not other or (f:GetFrameLevel() or 0) > (other.button:GetFrameLevel() or 0) then
+            local e = other or {}
+            e.button, e.bag, e.slot, e.place = f, bag, slot, place
+            if not other then found[#found + 1] = e; seen[key] = e end
+          end
+        end
+      end
+    end
+    f = EnumerateFrames(f)
+  end
+  return found
+end
+
+local function Place(list)
+  byButton = {}
+  for i, e in ipairs(list) do
+    local o = Overlay(i)
+    o.button, o.bag, o.slot, o.place = e.button, e.bag, e.slot, e.place
+    o:ClearAllPoints()
+    o:SetAllPoints(e.button)
+    o:SetFrameStrata(e.button:GetFrameStrata())
+    o:SetFrameLevel((e.button:GetFrameLevel() or 1) + 20)
+    Paint(o)
+    o:Show()
+    byButton[e.button] = o
+  end
+  for i = #list + 1, #overlays do overlays[i]:Hide(); overlays[i].button = nil end
+  return #list
+end
+
+local function Rescan()
+  if not painting then return 0 end
+  return Place(Scan())
+end
+
+function ns.RefreshBagPaint()
+  if not painting then return end
+  for _, o in ipairs(overlays) do
+    if o:IsShown() and o.button then Paint(o) end
+  end
+end
+
+------------------------------------------------------------------------
+-- Start / stop
+------------------------------------------------------------------------
+local function Banner()
+  if banner then return banner end
+  local b = CreateFrame("Button", "TradekeeperBagPaintBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  b:SetSize(540, 34)
+  b:SetPoint("TOP", 0, -110)
+  b:SetFrameStrata("FULLSCREEN_DIALOG")
+  if b.SetBackdrop then
+    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    b:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
+    b:SetBackdropBorderColor(1, 0.82, 0, 1)
+  end
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  b.text:SetPoint("CENTER")
+  b:SetScript("OnClick", function() StopBagPaint() end)
+  b:EnableKeyboard(true)
+  if b.SetPropagateKeyboardInput then b:SetPropagateKeyboardInput(true) end
+  b:SetScript("OnKeyDown", function(self, key)
+    if key == "ESCAPE" then
+      if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
+      StopBagPaint()
+      C_Timer.After(0, function() if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(true) end end)
+    end
+  end)
+  b:Hide()
+  banner = b
+  return b
+end
+
+local function BannerText()
+  local sel, brush = LayoutSelection()
+  local z = sel and ZoneByID(sel)
+  local what = (brush == "pin") and "pinning items" or (z and ("painting " .. ZoneLabel(z)) or "pick an area in Layout first")
+  return "Tradekeeper: " .. what .. " on your bags.  Esc or click here to stop."
+end
+
+function StartBagPaint()
+  if InCombatLockdown() then return Print("After combat.") end
+  if not BagPaintWorks() then
+    return Print(("Painting on your bags doesn't work with %s yet. Use the grid in /tk layout instead."):format(BagAddonName() or "your bag addon"))
+  end
+  painting = true
+  if OpenAllBags then pcall(OpenAllBags) end
+  local b = Banner()
+  b.text:SetText(BannerText())
+  b:Show()
+  -- bag windows can take a moment to draw: scan now and again shortly
+  C_Timer.After(0.2, function()
+    if not painting then return end
+    local n = Rescan()
+    C_Timer.After(0.8, function()
+      if not painting then return end
+      n = Rescan()
+      if n == 0 then
+        local name = BagAddonName()
+        if name then
+          db.bagPaintBroken = db.bagPaintBroken or {}
+          db.bagPaintBroken[name] = true
+          Print(("Painting on your bags doesn't work with %s: I can't tell which bag slot its buttons are. Use the grid in /tk layout instead."):format(name))
+        else
+          Print("Open your bags first, then click Paint on my bags again.")
+        end
+        StopBagPaint()
+      end
+    end)
+  end)
+  -- follow the bag windows: overlays track their buttons, a fresh look every second
+  if ticker then ticker:Cancel() end
+  ticker = C_Timer.NewTicker(0.25, function()
+    Safely("bag paint", function()
+      if not painting then return end
+      local stale = false
+      for _, o in ipairs(overlays) do
+        if o:IsShown() and not (o.button and o.button:IsVisible()) then o:Hide(); stale = true end
+      end
+      if stale or GetTime() - lastScan > 1 then Rescan() end
+      if banner then banner.text:SetText(BannerText()) end
+    end)
+  end)
+  if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
+end
+
+function StopBagPaint()
+  painting = false
+  held = nil
+  if ticker then ticker:Cancel(); ticker = nil end
+  for _, o in ipairs(overlays) do o:Hide(); o.button = nil end
+  if banner then banner:Hide() end
+  if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
+end
+
+function ToggleBagPaint()
+  if painting then StopBagPaint() else StartBagPaint() end
+end
+
+-- combat: stop (we sit on top of bag buttons)
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("PLAYER_REGEN_DISABLED")
+ev:SetScript("OnEvent", function() if painting then StopBagPaint() end end)
+
+ns.stamps = ns.stamps or {}
+ns.stamps["UI/BagPaint.lua"] = "3.0.10"

@@ -54,7 +54,7 @@ HELP_ALL = {
   "|cffffd100Ledger|r  /tk ledger, /tk keep <item> <amount> (0 removes)",
   "|cffffd100Marks|r  /tk marks (the lists), /tk sell [item], /tk destroy [item] (no item = click-to-mark mode)",
   "|cffffd100Items|r  /tk why, bags, bank, clear <item>, /tk blacklist [add/remove <item>]",
-  "|cffffd100Layout|r  /tk layout (paint areas, pins), /tk tidy (put your bags, and the bank when open, in order now)",
+  "|cffffd100Layout|r  /tk layout (paint areas, pins), /tk paint (paint right on your bag windows), /tk tidy (put your bags, and the bank when open, in order now)",
   "|cffffd100Setup|r  /tk options, /tk theme classic/modern, /tk free <n>, /tk bankbag <n>",
   "|cffffd100Recipes|r  /tk open, /tk scan (with a profession window open), /tk mats <n>, /tk range <item> <min> <max>, /tk resetrange <item>",
   "|cffffd100Help|r  /tk tour, /tk setup, /tk about, /tk bug, /tk where",
@@ -102,6 +102,8 @@ SlashCmdList.TRADEKEEPER = function(msg)
     end
   elseif cmd == "layout" then
     ToggleLayout()
+  elseif cmd == "paint" then
+    ToggleBagPaint()
   elseif cmd == "tidy" then
     TidyBank(true)
   elseif cmd == "setup" then
@@ -119,7 +121,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     table.sort(names)
     local parts = {}
     for _, path in ipairs(names) do parts[#parts + 1] = path .. "=" .. ns.stamps[path] end
-    print("Files loaded (" .. #names .. "/41): " .. table.concat(parts, ", "))
+    print("Files loaded (" .. #names .. "/42): " .. table.concat(parts, ", "))
   elseif cmd == "open" then
     OpenProfession()
   elseif cmd == "theme" then

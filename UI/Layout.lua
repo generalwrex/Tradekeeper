@@ -73,7 +73,19 @@ local function BrushSlots(tab, slot)
   return out
 end
 
-local function Apply(tab, slot, how)
+local Apply
+
+-- For painting right on your bag windows (UI/BagPaint.lua): the area and brush picked here.
+-- Row and Column mean nothing on someone else's bag window, so there they paint one slot.
+function LayoutSelection() return selectedZone, brush end
+function LayoutApplyOnBag(place, slot, how)
+  local was = brush
+  if brush == "row" or brush == "column" then brush = "slot" end
+  Apply(place, slot, how)
+  brush = was
+end
+
+function Apply(tab, slot, how)
   if brush == "pin" then
     local key = SlotKey(tab, slot)
     if how == "erase" then
@@ -541,6 +553,19 @@ local function BuildLayout()
   end, 20)
   w.clearBag:SetPoint("TOPRIGHT", w, "TOPLEFT", GRID_X + GRID_W, GRID_Y - GRID_H - 6)
 
+  -- Paint right on your own bag windows (whatever bag addon draws them)
+  w.onBags = SmallButton(w, "Paint on my bags", 130, function() ToggleBagPaint() end, function(t)
+    t:AddLine("Paint on my bags")
+    t:AddLine("Opens your bags (and the bank's, when it's open) and lets you paint right on them with the area picked here. Works with the game's bags and most bag addons.", 1, 1, 1, true)
+    local name, ok = BagAddonName(), BagPaintWorks()
+    if name then t:AddLine(ok and ("Your bag addon: " .. name) or ("Doesn't work with " .. name .. " yet: use the grid here."), ok and 0.25 or 1, ok and 1 or 0.4, 0.25, true) end
+  end, 20)
+  w.onBags:SetPoint("TOPLEFT", GRID_X, GRID_Y - GRID_H - 32)
+  w.onBagsNote = w:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  w.onBagsNote:SetPoint("LEFT", w.onBags, "RIGHT", 8, 0)
+  w.onBagsNote:SetWidth(GRID_W - 140)
+  w.onBagsNote:SetJustifyH("LEFT")
+
   -- Bottom: how it behaves
   local by = -404
   w.onRow = Toggle(w, "Use this layout",
@@ -756,6 +781,15 @@ function RefreshLayout()
   end
   w.tidy:SetEnabled(LayoutOn() and true or false)
   w.onRow:Refresh(); w.rearrangeRow:Refresh(); w.fullRow:Refresh()
+  if w.onBagsNote then
+    local name, ok = BagAddonName(), BagPaintWorks()
+    w.onBags:SetText(BagPainting() and "Stop painting" or "Paint on my bags")
+    w.onBags:SetEnabled(ok and true or false)
+    w.onBagsNote:SetText(BagPainting() and "|cff40ff40Painting on your bags. Esc stops.|r"
+      or (name and (ok and ("Works with " .. name .. ".") or ("Doesn't work with " .. name .. ": use the grid above.")))
+      or "Paint right on your bag windows.")
+  end
+  if ns.RefreshBagPaint then Safely("bag paint", ns.RefreshBagPaint) end
 end
 ns.RefreshLayout = RefreshLayout
 
