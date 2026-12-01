@@ -179,4 +179,4 @@ function OnMerchant(open)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Marks.lua"] = "3.0.10"
+ns.stamps["Core/Marks.lua"] = "3.0.11"

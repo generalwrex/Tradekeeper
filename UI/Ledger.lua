@@ -550,4 +550,4 @@ _G.BINDING_NAME_TRADEKEEPER_SELLMODE = "Start or stop marking items to sell"
 _G.TradekeeperToggleSellMode = function() Safely("sell mode", function() SetSellMode(not sellMode) end) end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Ledger.lua"] = "3.0.10"
+ns.stamps["UI/Ledger.lua"] = "3.0.11"

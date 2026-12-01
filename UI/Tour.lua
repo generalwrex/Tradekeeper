@@ -16,6 +16,23 @@ local function FirstShownTab()
   for _, t in ipairs(popout and popout.profTabs or {}) do if t:IsShown() then return t end end
 end
 
+-- The Layout window, opened for the steps that point inside it (closed again after them).
+local function LayoutPart(key)
+  return function()
+    local w = LayoutWindow and LayoutWindow()
+    if not w then return nil end
+    if key then return w[key] end
+    return w
+  end
+end
+local function OpenLayout()
+  local w = LayoutWindow and LayoutWindow()
+  if not (w and w:IsShown()) and ToggleLayout then ToggleLayout() end
+end
+
+-- Every step: title, text, target (what the gold frame goes around), advanced (only in
+-- Advanced mode), layout (opens the Layout window first). Anything unusual Tradekeeper does
+-- belongs here, so nobody has to find it by accident.
 TOUR_STEPS = {
   { title = "The Tradekeeper menu", target = function() return popout end,
     text = "At the bank it sits next to the bank window (the Tradekeeper tab opens it). Anywhere else, type /tk." },
@@ -23,24 +40,40 @@ TOUR_STEPS = {
     text = "One tab per profession you have. Click one to see how its mats sort. Right-click turns a profession off." },
   { title = "Sorting", target = function() return popout and popout.sortHeader end,
     text = "What comes out to your bags and what goes to the bank, for the profession you picked. Click a row to flip it, hover it for details." },
+  { title = "Apply to all", advanced = true, target = function() return popout and popout.applyAll end,
+    text = "Use this profession's sorting for all your professions in one click." },
+  { title = "Copy from another character", advanced = true, target = function() return popout and popout.copyFrom end,
+    text = "Each character sorts its own way. Copy from takes another character's settings for this profession, so you set it up once." },
   { title = "Sort now", target = function() return popout and popout.swap end,
     text = "At the bank this sorts right away. With \"Auto on bank open\" on, it happens by itself every time you open the bank." },
   { title = "Bank All and Restore", target = function() return popout and popout.allBtn end,
     text = "Bank All puts every mat in the bank (handy before a long trip). Restore brings back exactly what it took." },
   { title = "Marked items", target = function() return popout and popout.sellBtn end,
-    text = "Mark junk to sell or to destroy. At a vendor Tradekeeper offers to do it, and only does it when you click." },
+    text = "Mark junk to sell or to destroy, then sell or destroy it all in one go. At a vendor Tradekeeper offers to sell it, and only does it when you click. /tk sell or /tk destroy turns on click-to-mark: click items in your bags, Escape stops." },
   { title = "Keeper's Ledger", target = function() return popout and popout.ledgerBtn end,
-    text = "Stock targets (\"always keep 20 of this in my bags\") and your mats across all your characters." },
+    text = "Stock targets (\"always keep 20 of this in my bags\"; Restock now tops them up) and your mats across all your characters. Right-click one there to mark it safe to sell." },
   { title = "Layout", advanced = true, target = function() return popout and popout.layoutBtn end,
-    text = "Paint where things go in your bank and your bags: areas per profession, lists of items, keep-clear spots and pinned slots." },
+    text = "Pick where things go in your bank and your bags. Next: a look inside." },
+  { title = "Painting", advanced = true, layout = true, target = LayoutPart("grid"),
+    text = "Make an area (one per profession, or a list of items), pick a brush (slot, row, column, whole bag or pin) and paint the slots. Drag to paint many, right-click clears. An area with nothing in it keeps those slots clear." },
+  { title = "Paint on my bags", advanced = true, layout = true, target = LayoutPart("onBags"),
+    text = "Paint right on your own bag windows instead of the grid, with whatever bag addon you use. /tk paint does it too." },
+  { title = "Tidy", advanced = true, layout = true, target = LayoutPart("tidy"),
+    text = "Moves what's already in your bank into its painted spots. Away from the bank, /tk tidy sorts your own bags the same way." },
+  { title = "Copy a layout", advanced = true, layout = true, target = LayoutPart("copy"),
+    text = "Take another character's layout instead of painting it again." },
   { title = "Bank bags", advanced = true, target = function() return popout and popout.bankHeader end,
     text = "Pick which bank bags mats go in. With none picked, any bag is used." },
   { title = "Settings", target = function() return popout and popout.gear end,
     text = "Theme, Simple or Advanced, the tabs on game windows, the blacklist, and this tour again." },
-  { title = "That's it!", target = nil,
-    text = "On profession windows a Get Mats button pulls a recipe's reagents out of the bank. Ctrl + Alt + right-click any item for Tradekeeper's item menu. /tk help lists the commands." },
+  { title = "On the game's windows", target = nil,
+    text = "A Tradekeeper tab sits on the bank, on profession windows and on the guild bank. On a recipe, Get Mats pulls its reagents out of the bank (or the open guild bank tab); the arrows pick how many, hold them to count fast. At the guild bank the menu only puts mats in or takes them out when you click." },
+  { title = "The item menu", target = nil,
+    text = "Ctrl + Alt + right-click any item in your bags: mark it to sell or destroy, keep a stock of it, or put it in a bank area." },
   { title = "For the tinkerers", advanced = true, target = nil,
     text = "/tk why <item> says exactly why an item goes where it goes. /tk help all lists every command. Key bindings are under Key Bindings > AddOns > Tradekeeper." },
+  { title = "That's it!", target = nil,
+    text = "/tk help lists the commands, and Settings > Show me around runs this again." },
 }
 
 local function ActiveSteps()
@@ -125,6 +158,18 @@ function ShowStep(n)
   if n > #steps then return EndTour() end
   step = n
   local s = steps[n]
+  -- Layout steps open its window; leaving them closes it again (if the tour opened it).
+  if s.layout then
+    local lw = LayoutWindow and LayoutWindow()
+    if not (lw and lw:IsShown()) then
+      OpenLayout()
+      callout.openedLayout = true
+    end
+  elseif callout.openedLayout then
+    callout.openedLayout = nil
+    local lw = LayoutWindow and LayoutWindow()
+    if lw and lw:IsShown() then lw:Hide() end
+  end
   local target = s.target and s.target()
   if target and not (target.IsShown and target:IsShown()) then target = nil end
   callout.title:SetText(s.title)
@@ -141,6 +186,11 @@ function ShowStep(n)
     -- beside the menu (its right side), level with the part
     if target == popout then
       callout:SetPoint("TOPLEFT", popout, "TOPRIGHT", 12, 0)
+    elseif s.layout and LayoutWindow and LayoutWindow() then
+      -- beside the Layout window, level with the part
+      local lw = LayoutWindow()
+      local top, wtop = target:GetTop(), lw:GetTop()
+      callout:SetPoint("TOPLEFT", lw, "TOPRIGHT", 12, (top and wtop) and (top - wtop + 10) or 0)
     else
       local top, ptop = target:GetTop(), popout:GetTop()
       callout:SetPoint("TOPLEFT", popout, "TOPRIGHT", 12, (top and ptop) and (top - ptop + 10) or 0)
@@ -164,6 +214,11 @@ end
 
 function EndTour()
   db.tourSeen = true
+  if callout and callout.openedLayout then
+    callout.openedLayout = nil
+    local lw = LayoutWindow and LayoutWindow()
+    if lw and lw:IsShown() then lw:Hide() end
+  end
   if callout then callout:Hide() end
   if glow then glow:Hide() end
   steps, step = nil, 0
@@ -171,5 +226,11 @@ end
 
 function TourStep() return step, steps and #steps or 0 end
 
+---Is there a step with this title (in any mode)?
+function TourHas(title)
+  for _, s in ipairs(TOUR_STEPS) do if s.title == title then return true end end
+  return false
+end
+
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Tour.lua"] = "3.0.10"
+ns.stamps["UI/Tour.lua"] = "3.0.11"

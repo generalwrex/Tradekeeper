@@ -799,5 +799,8 @@ function ToggleLayout()
 end
 ns.ToggleLayout = ToggleLayout
 
+---The Layout window (nil until it's first opened); the tour points at its parts.
+function LayoutWindow() return layoutWindow end
+
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Layout.lua"] = "3.0.10"
+ns.stamps["UI/Layout.lua"] = "3.0.11"

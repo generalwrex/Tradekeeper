@@ -291,4 +291,4 @@ function ns.OnMerchantMarks(open)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Marks.lua"] = "3.0.10"
+ns.stamps["UI/Marks.lua"] = "3.0.11"

@@ -326,4 +326,4 @@ end
 Tidy = TidyBank
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Layout.lua"] = "3.0.10"
+ns.stamps["Core/Layout.lua"] = "3.0.11"

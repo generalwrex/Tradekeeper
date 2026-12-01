@@ -167,4 +167,4 @@ end
 ns.Safely = Safely
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Init.lua"] = "3.0.10"
+ns.stamps["Core/Init.lua"] = "3.0.11"

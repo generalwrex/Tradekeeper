@@ -244,4 +244,4 @@ do
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Commands.lua"] = "3.0.10"
+ns.stamps["Core/Commands.lua"] = "3.0.11"

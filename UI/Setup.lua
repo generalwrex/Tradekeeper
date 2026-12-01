@@ -190,4 +190,4 @@ function MaybeShowSetup()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Setup.lua"] = "3.0.10"
+ns.stamps["UI/Setup.lua"] = "3.0.11"

@@ -317,4 +317,4 @@ ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 ev:SetScript("OnEvent", function() if painting then StopBagPaint() end end)
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/BagPaint.lua"] = "3.0.10"
+ns.stamps["UI/BagPaint.lua"] = "3.0.11"

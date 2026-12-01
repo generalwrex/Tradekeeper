@@ -36,4 +36,4 @@ function NewestVersionHeard()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Version.lua"] = "3.0.10"
+ns.stamps["Core/Version.lua"] = "3.0.11"

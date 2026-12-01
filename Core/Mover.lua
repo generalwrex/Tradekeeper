@@ -314,4 +314,4 @@ end
 ns.Swap = Swap
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Mover.lua"] = "3.0.10"
+ns.stamps["Core/Mover.lua"] = "3.0.11"
