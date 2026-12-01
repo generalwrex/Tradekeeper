@@ -279,7 +279,16 @@ function RefreshPopout()
   popout.note:SetText(note)
 
   local simple = IsSimple()
-  if popout.copyFrom then popout.copyFrom:SetShown(not simple) end
+  if popout.copyFrom then
+    popout.copyFrom:SetShown(not simple and not guildMode)
+    -- Simple: no Copy from, so Apply to all takes the whole row
+    local ax = popout.applyX
+    if ax and popout.applyAll then
+      popout.applyAll:ClearAllPoints()
+      popout.applyAll:SetPoint("TOPLEFT", simple and ax[2] or ax[1], ax[4])
+      popout.applyAll:SetWidth(simple and INNER or ax[3])
+    end
+  end
   if simple and not guildMode then
     popout.bankHeader:Hide()
     popout.overflowRow:Hide()
@@ -572,32 +581,6 @@ function BuildPopout(parent)
     group[#group + 1] = header
     if section.title == "Sorting" then
       p.sortHeader = header
-      local apply = SmallButton(header, "Apply to all", 84, function()
-        if MenuViewOnly() then return end
-        ApplyToAll(SelectedProf())
-        OnToggle()
-      end, function(t)
-        t:AddLine("Apply to all")
-        t:AddLine("Copy " .. ProfName(SelectedProf()) .. "'s settings (Sorting, Get Mats and its extras) to every profession.", 1, 1, 1, true)
-      end, 18)
-      apply:SetPoint("RIGHT", header, "RIGHT", -4, 0)
-      p.applyAll = apply
-      -- Copy this profession's settings from one of your other characters (a little list)
-      local copy = SmallButton(header, "Copy from", 74, function(self) ToggleCopyList(self) end, function(t)
-        local line = SelectedProf()
-        t:AddLine("Copy from another character")
-        t:AddLine("Use one of your other characters' " .. ProfName(line) .. " settings on this character. Each character keeps its own.", 1, 1, 1, true)
-        local others = OtherCharsWithSettings(line)
-        if #others == 0 then t:AddLine("None of your other characters has " .. ProfName(line) .. " settings yet.", 0.6, 0.6, 0.6, true) end
-      end, 18)
-      copy:SetPoint("RIGHT", apply, "LEFT", -4, 0)
-      p.copyFrom = copy
-      -- title on the left so the buttons never cover it ("Sorting: Leatherworking" fits)
-      if rawget(header, "Title") then
-        header.Title:ClearAllPoints()
-        header.Title:SetPoint("LEFT", header, "LEFT", 10, 0)
-        header.Title:SetJustifyH("LEFT")
-      end
     end
     header:SetPoint("TOPLEFT", x0, y)
     y = y - 26
@@ -639,6 +622,31 @@ function BuildPopout(parent)
         p.specialRows[i] = row
       end
       y = y - ROW_H
+      -- Copy from / Apply to all: their own row under the sorting rows (not on the header)
+      local btnHalf = (INNER - 4) / 2
+      local copy = SmallButton(p, "Copy from a character", btnHalf, function(self) ToggleCopyList(self) end, function(t)
+        local line = SelectedProf()
+        t:AddLine("Copy from another character")
+        t:AddLine("Use one of your other characters' " .. ProfName(line) .. " settings on this character. Each character keeps its own.", 1, 1, 1, true)
+        local others = OtherCharsWithSettings(line)
+        if #others == 0 then t:AddLine("None of your other characters has " .. ProfName(line) .. " settings yet.", 0.6, 0.6, 0.6, true) end
+      end, 20)
+      copy:SetPoint("TOPLEFT", x0, y - 2)
+      p.copyFrom = copy
+      group[#group + 1] = copy
+      local apply = SmallButton(p, "Apply to all professions", btnHalf, function()
+        if MenuViewOnly() then return end
+        ApplyToAll(SelectedProf())
+        OnToggle()
+      end, function(t)
+        t:AddLine("Apply to all")
+        t:AddLine("Copy " .. ProfName(SelectedProf()) .. "'s settings (Sorting, Get Mats and its extras) to every profession.", 1, 1, 1, true)
+      end, 20)
+      apply:SetPoint("TOPLEFT", x0 + btnHalf + 4, y - 2)
+      p.applyAll = apply
+      p.applyX = { x0 + btnHalf + 4, x0, btnHalf, y - 2 }
+      group[#group + 1] = apply
+      y = y - 26
     end
     if section.stepper then
       local row = CreateFrame("Frame", nil, p)
