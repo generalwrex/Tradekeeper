@@ -148,9 +148,36 @@ function StyleTabLikeProfTab(tab, src)
     end
   end
   tab.skCopied = copied
-  -- our icon where theirs is, trimmed by the same mask
+  -- our icon where theirs is, trimmed by the same mask. Measured on screen: their anchors
+  -- point at pieces of their tab, which didn't map cleanly onto ours (icon sat low, square).
   local mine = tab.skIcon
-  if icon and mine then
+  local function Rect(r)
+    local l, t, rr, b, sl, st = r:GetLeft(), r:GetTop(), r:GetRight(), r:GetBottom(), src:GetLeft(), src:GetTop()
+    if not (l and t and rr and b and sl and st) or rr - l <= 0 or t - b <= 0 then return nil end
+    return l - sl, t - st, rr - l, t - b
+  end
+  local mx, my, mw, mh = icon and Rect(icon)
+  if icon and mine and mx then
+    mine:ClearAllPoints()
+    mine:SetTexCoord(icon:GetTexCoord())
+    mine:SetPoint("TOPLEFT", tab, "TOPLEFT", mx, my)
+    mine:SetSize(mw, mh)
+    mine:SetDrawLayer(icon:GetDrawLayer())
+    local mask = rawget(src, "Mask") or (icon.GetNumMaskTextures and icon:GetNumMaskTextures() > 0 and icon:GetMaskTexture(1))
+    if rawget(tab, "skMask") and mine.RemoveMaskTexture then mine:RemoveMaskTexture(tab.skMask); tab.skMask:Hide(); tab.skMask = nil end
+    if type(mask) == "table" and mine.AddMaskTexture then
+      local ok, m = pcall(tab.CreateMaskTexture, tab)
+      if ok and m then
+        local atlas = mask.GetAtlas and mask:GetAtlas()
+        if atlas then m:SetAtlas(atlas) else m:SetTexture(mask:GetTexture(), "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") end
+        local kx, ky, kw, kh = Rect(mask)
+        if kx then m:SetPoint("TOPLEFT", tab, "TOPLEFT", kx, ky); m:SetSize(kw, kh) else m:SetAllPoints(mine) end
+        mine:AddMaskTexture(m)
+        tab.skMask = m
+        tab.skProfMask = true
+      end
+    end
+  elseif icon and mine then
     mine:ClearAllPoints()
     mine:SetTexCoord(icon:GetTexCoord())
     local n = icon:GetNumPoints() or 0
