@@ -118,6 +118,11 @@ function StyleTabLikeProfTab(tab, src)
   if tab.SetBackdrop then tab:SetBackdrop(nil) end
   for _, old in ipairs(rawget(tab, "skCopied") or {}) do old:Hide() end
   local copied = {}
+  -- their tabs can be scaled; everything below is copied in their units, so use their scale
+  if src.GetEffectiveScale and tab.GetParent and tab:GetParent() then
+    local pe, se = tab:GetParent():GetEffectiveScale(), src:GetEffectiveScale()
+    if type(pe) == "number" and pe > 0 and type(se) == "number" and se > 0 then tab:SetScale(se / pe) end
+  end
   tab:SetSize(src:GetSize())
   local icon = TabIcon(src)
   local special = {}
@@ -236,6 +241,35 @@ function ProfTabInfo()
     end
   end
   if profTab then print("Ours copies: " .. tostring(rawget(profTab, "skProfStyled") and (rawget(profTab, "skProfStyled"):GetName() or "a tab") or "nothing (plain look)")) end
+  -- side by side: their last tab vs ours (rects relative to each tab's top-left, in screen pixels)
+  local function Dump(label, t, icon, mask)
+    if not t then return end
+    local e = t:GetEffectiveScale()
+    local function R(r)
+      if not (r and r.GetLeft and r:GetLeft()) then return "none" end
+      local re = r.GetEffectiveScale and r:GetEffectiveScale() or e
+      return ("%.0f,%.0f %.0fx%.0f"):format(r:GetLeft() * re - t:GetLeft() * e, r:GetTop() * re - t:GetTop() * e,
+        (r:GetRight() - r:GetLeft()) * re, (r:GetTop() - r:GetBottom()) * re)
+    end
+    print(("%s: scale %.2f eff %.2f strata %s lvl %d size %s"):format(label, t:GetScale(), e, t:GetFrameStrata(), t:GetFrameLevel(), R(t)))
+    if icon then
+      local l, s = icon:GetDrawLayer()
+      print(("  icon %s layer %s/%s masks %d tex %s"):format(R(icon), l, tostring(s), icon.GetNumMaskTextures and icon:GetNumMaskTextures() or -1, tostring(icon:GetTexture())))
+    end
+    if mask then print(("  mask %s atlas %s tex %s"):format(R(mask), tostring(mask.GetAtlas and mask:GetAtlas()), tostring(mask:GetTexture()))) end
+    for _, r in ipairs({ t:GetRegions() }) do
+      if r ~= icon and r ~= mask and r:GetObjectType() == "Texture" and r:IsShown() then
+        local l, s = r:GetDrawLayer()
+        print(("  tex %s layer %s/%s atlas %s"):format(R(r), l, tostring(s), tostring(r:GetAtlas())))
+      end
+    end
+  end
+  local last = tabs[#tabs]
+  if last then
+    local icon = TabIcon(last)
+    Dump("Theirs", last, icon, rawget(last, "Mask") or (icon and icon.GetNumMaskTextures and icon:GetNumMaskTextures() > 0 and icon:GetMaskTexture(1)))
+  end
+  if profTab then Dump("Ours", profTab, profTab.skIcon, rawget(profTab, "skMask")) end
 end
 
 -- Bottom of the window's right edge (he wants it there), wearing the window's own tab art
@@ -265,7 +299,11 @@ local function PlaceProfTab(host)
       end)
     end
     local left, right = last:GetLeft(), host:GetRight()
-    if left and right then x = left - right end
+    if left and right then
+      -- in our own (possibly scaled) units
+      local function Eff(f) local e = f.GetEffectiveScale and f:GetEffectiveScale() return type(e) == "number" and e > 0 and e or 1 end
+      x = (left * Eff(last) - right * Eff(host)) / Eff(profTab)
+    end
   elseif not rawget(profTab, "skProfStyled") then
     Safely("tab art", StyleTabLikeBank, profTab)
     if rawget(profTab, "skStyled") then Safely("tab icon", AlignTabIcon, profTab) end
