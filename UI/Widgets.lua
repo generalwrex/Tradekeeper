@@ -27,6 +27,26 @@ function SmallButton(parent, text, width, onClick, tip, height)
   return b
 end
 
+-- A button with an icon and a label: [icon] Label. Its width fits the label.
+function LabelButton(parent, icon, text, onClick, tip, height)
+  local b = SmallButton(parent, text, 60, onClick, tip, height or 22)
+  local ic = b:CreateTexture(nil, "OVERLAY")
+  ic:SetTexture(icon)
+  ic:SetSize(16, 16)
+  ic:SetPoint("LEFT", 6, 0)
+  ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  b.icon = ic
+  local fs = b.GetFontString and b:GetFontString()
+  if fs and fs.ClearAllPoints then
+    fs:ClearAllPoints()
+    fs:SetPoint("LEFT", ic, "RIGHT", 5, 0)
+  end
+  local w = (fs and fs.GetStringWidth and fs:GetStringWidth()) or 0
+  if type(w) ~= "number" or w <= 0 then w = #text * 6 end
+  b:SetWidth(math.max(60, math.floor(w + 6 + 16 + 5 + 10)))
+  return b
+end
+
 -- Press: step once. Hold: keep stepping after a short pause, faster the longer you hold.
 function HoldRepeat(b, step)
   local ticker, started

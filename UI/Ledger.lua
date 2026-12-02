@@ -91,17 +91,12 @@ function RefreshLedger()
       row.name:SetPoint("RIGHT", row.value, "LEFT", -8, 0)
       row.name:SetWordWrap(false)
       row:SetScript("OnEnter", function(self)
-        ItemTooltip(self, self.id, function(t)
-          t:AddLine("Right-click: " .. (IsMarkedForSale(self.id) and "unmark" or "mark to sell"), 0.6, 0.6, 0.6)
-        end)
+        ItemTooltip(self, self.id)
       end)
       row:SetScript("OnLeave", GameTooltip_Hide)
       row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
       row:SetScript("OnClick", function(self, mouse)
-        if mouse == "RightButton" and self.id then
-          Safely("safe to sell", ToggleForSale, self.id)
-          if self:IsMouseOver() and self:GetScript("OnEnter") then self:GetScript("OnEnter")(self) end
-        end
+        -- (right-click used to mark to sell; vendor areas do that now)
       end)
       ledger.listRows[i] = row
     end
@@ -368,6 +363,7 @@ local function BuildLedger()
     t:AddLine("Drop an item here to mark it to sell, right-click it in the list below, or hover it and press your Tradekeeper key (Key Bindings > AddOns).", 0.6, 0.6, 0.6, true)
   end)
   w.saleButton = sale
+  sale:Hide() -- vendor areas replaced the marked lists
   sale:SetPoint("TOPRIGHT", w, "TOPRIGHT", -PAD, y + 1)
   sale:SetScript("OnReceiveDrag", function() Safely("safe to sell", DropSale) end)
   y = y - 26
@@ -409,10 +405,7 @@ local function ItemMenu(id)
     MenuUtil.CreateContextMenu(UIParent, function(_, root)
       root:CreateTitle(name)
       local mark = MarkOf(id)
-      if ModuleOn("Marks") then
-        root:CreateButton(mark == "sell" and "Unmark (to sell)" or "Mark to sell", function() Safely("marks", ToggleForSale, id) end)
-        root:CreateButton(mark == "destroy" and "Unmark (to destroy)" or "Mark to destroy", function() Safely("marks", ToggleDestroy, id) end)
-      end
+      -- selling / destroying: drop it in a To vendor / To destroy area (Paint my bags)
       if cdb.stock[id] then
         root:CreateButton("Remove stock target (" .. cdb.stock[id] .. ")", function() Safely("stock target", function()
           cdb.stock[id] = nil
@@ -456,17 +449,13 @@ local function ItemMenu(id)
         end
       end
     end)
-  else
-    ToggleForSale(id)
   end
 end
 
 -- Key binding (Key Bindings > AddOns > Tradekeeper): hover any item, press the key.
 -- Works with any bag addon, since it only reads the tooltip.
 _G.BINDING_HEADER_TRADEKEEPER = "Tradekeeper"
-_G.BINDING_NAME_TRADEKEEPER_MARKSALE = "Mark hovered item to sell"
-_G.BINDING_NAME_TRADEKEEPER_MARKDESTROY = "Mark hovered item to destroy"
-_G.BINDING_NAME_TRADEKEEPER_MARKS = "Open Marked Items"
+_G.BINDING_NAME_TRADEKEEPER_MARKS = "Open the vendor list"
 _G.BINDING_NAME_TRADEKEEPER_ITEMMENU = "Tradekeeper menu for hovered item"
 _G.TradekeeperMarkHovered = function()
   Safely("marks", function()
@@ -574,7 +563,6 @@ if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and
   end)
 end
 
-_G.BINDING_NAME_TRADEKEEPER_SELLMODE = "Start or stop marking items to sell"
 _G.TradekeeperToggleSellMode = function() Safely("sell mode", function() SetSellMode(not sellMode) end) end
 
 ns.stamps = ns.stamps or {}

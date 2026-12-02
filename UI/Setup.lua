@@ -123,7 +123,7 @@ local function BuildSetup()
   end
   Row("Sort when I open the bank", "Every profession of this character sorts by itself when you open the bank. Off: click the button in the menu.",
     AutoAll, function() SetAutoAll(not AutoAll()) end)
-  Row("Open Marked Items at vendors", "Things you mark to sell or destroy get offered at any vendor. Nothing happens until you click.",
+  Row("Vendor list at vendors", "What's in your To vendor and To destroy areas gets offered at any vendor. Nothing happens until you click.",
     function() return db.vendorAsk end, function() db.vendorAsk = not db.vendorAsk end)
   Row("Show the chat summary", "A line in chat saying what moved (nothing when nothing moved).",
     function() return not db.quiet end, function() db.quiet = not db.quiet end)

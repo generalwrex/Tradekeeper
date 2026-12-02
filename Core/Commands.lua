@@ -75,14 +75,8 @@ SlashCmdList.TRADEKEEPER = function(msg)
     GetMats(tonumber(rest) or 1)
   elseif cmd == "ledger" then
     ToggleLedger()
-  elseif (cmd == "sell" or cmd == "destroy") and not NeedModule("Marks") then
-    return
-  elseif (cmd == "sell" or cmd == "destroy") and rest:match("^%s*$") and not HoveredItem() then
-    SetMarkMode(markMode ~= cmd and cmd or nil)
   elseif cmd == "sell" or cmd == "destroy" then
-    local id = ParseID(rest) or HoveredItem()
-    if not id then return Print("Usage: /tk " .. cmd .. " <item>, or hover an item and use the key you set (Key Bindings > AddOns > Tradekeeper).") end
-    ToggleMark(id, cmd)
+    Print("Paint a " .. (cmd == "sell" and "To vendor" or "To destroy") .. " area on your bags (/tk paint) and drop things in it. /tk marks shows what's in them.")
   elseif cmd == "marks" or cmd == "marked" then
     ToggleMarks()
   elseif cmd == "keep" then

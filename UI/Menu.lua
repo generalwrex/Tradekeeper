@@ -151,26 +151,23 @@ function LayoutProfTabs()
   end
 end
 
+MENU_FOOTER = 32 -- the row of module buttons along the bottom
+
 function RefreshPopout()
   if not popout or not popout:IsShown() then return end
-  -- module buttons in the top row, right to left after ? : book (Ledger), coin (Marks), bag (paint
-  -- my bags, Layout). A hidden one leaves no gap, and the summary text ends where the row starts.
-  local prevIcon = popout.aboutBtn
-  for _, m in ipairs({ { popout.ledgerBtn, "Ledger" }, { popout.sellBtn, "Marks" }, { popout.paintBtn, "Layout" } }) do
+  -- module buttons along the bottom, icon + label: Paint my bags, Vendor, Ledger (a switched-off
+  -- module's button is gone and the rest close up)
+  local prevBtn
+  for _, m in ipairs({ { popout.paintBtn, "Layout" }, { popout.ledgerBtn, "Ledger" } }) do
     local b, on = m[1], ModuleOn(m[2])
     if b then
       b:SetShown(on)
       if on then
         b:ClearAllPoints()
-        b:SetPoint("RIGHT", prevIcon, "LEFT", -4, 0)
-        prevIcon = b
+        if prevBtn then b:SetPoint("LEFT", prevBtn, "RIGHT", 4, 0) else b:SetPoint("BOTTOMLEFT", popout, "BOTTOMLEFT", 20, 12) end
+        prevBtn = b
       end
     end
-  end
-  if popout.summary and prevIcon then
-    popout.summary:ClearAllPoints()
-    popout.summary:SetPoint("LEFT", popout, "TOPLEFT", 64, -40)
-    popout.summary:SetPoint("RIGHT", prevIcon, "LEFT", -6, 0)
   end
   local guildMode = MenuOnGuild()
   for _, f in ipairs(popout.normalFrames or {}) do f:SetShown(not guildMode) end
@@ -316,11 +313,11 @@ function RefreshPopout()
   end
   if guildMode then
     popout.note:SetText("Only the guild bank tab you have open is used. Anything you put in belongs to the guild.")
-    popout:SetHeight(popout.guildHeight)
+    popout:SetHeight(popout.guildHeight + MENU_FOOTER)
   elseif simple then
-    popout:SetHeight(popout.baseHeight - (popout.bankY - popout.noteY))
+    popout:SetHeight(popout.baseHeight - (popout.bankY - popout.noteY) + MENU_FOOTER)
   else
-    popout:SetHeight(popout.baseHeight + (lines - 1) * ROW_H)
+    popout:SetHeight(popout.baseHeight + (lines - 1) * ROW_H + MENU_FOOTER)
   end
 end
 ns.RefreshPopout = RefreshPopout
@@ -454,20 +451,13 @@ function BuildPopout(parent)
   end, true)
   aboutBtn:SetPoint("RIGHT", gear, "LEFT", -4, 0)
   p.aboutBtn = aboutBtn
-  local ledgerBtn = IconButton(p, 20, "Interface\\Icons\\INV_Misc_Book_09", function() ToggleLedger() end, function(t)
+  local ledgerBtn = LabelButton(p, "Interface\\Icons\\INV_Misc_Book_09", "Ledger", function() ToggleLedger() end, function(t)
     t:AddLine("Keeper's Ledger")
     t:AddLine("Stock targets, and your mats across all your characters.", 1, 1, 1, true)
-  end, true)
-  ledgerBtn:SetPoint("RIGHT", aboutBtn, "LEFT", -4, 0)
+  end)
   p.ledgerBtn = ledgerBtn
-  local sellBtn = IconButton(p, 20, "Interface\\Icons\\INV_Misc_Coin_01", function() ToggleMarks() end, function(t)
-    t:AddLine("Marked items")
-    t:AddLine("Your lists of things to sell and to destroy. At a vendor Tradekeeper offers to sell and destroy them, only when you click.", 1, 1, 1, true)
-  end, true)
-  sellBtn:SetPoint("RIGHT", ledgerBtn, "LEFT", -4, 0)
-  p.sellBtn = sellBtn
   -- Paint my bags: the way into painting where things go (the Layout grid is the backup)
-  local paintBtn = IconButton(p, 20, "Interface\\Icons\\INV_Misc_Bag_08", function()
+  local paintBtn = LabelButton(p, "Interface\\Icons\\INV_Misc_Bag_08", "Paint my bags", function()
     if not NeedModule("Layout") then return end
     if BagPaintWorks() then
       if BagPainting() then StopBagPaint() else StartBagPaint() end
@@ -479,12 +469,11 @@ function BuildPopout(parent)
     t:AddLine("Pick where things go: paint right on your open bags (and the bank's) with areas for each profession, lists of items, or pinned slots.", 1, 1, 1, true)
     if not BagPaintWorks() then t:AddLine(BagPaintNote(), 1, 0.4, 0.25, true) end
     t:AddLine(LayoutOn() and "Your layout is on." or "Not in use yet.", 0.25, 1, 0.25)
-  end, true)
-  paintBtn:SetPoint("RIGHT", sellBtn, "LEFT", -4, 0)
+  end)
   p.paintBtn = paintBtn
-  -- The summary sits between the portrait and the icon buttons, never under them
+  -- The summary sits between the portrait and the ? button
   summary:SetPoint("LEFT", p, "TOPLEFT", 64, -40)
-  summary:SetPoint("RIGHT", paintBtn, "LEFT", -6, 0)
+  summary:SetPoint("RIGHT", aboutBtn, "LEFT", -6, 0)
 
   -- Skill bar
   local x0 = 20
@@ -750,7 +739,7 @@ function BuildPopout(parent)
   for _, row in ipairs(p.bankRows) do Lock(row) end
   if p.freeValue then p.lockable[#p.lockable + 1] = p.freeValue:GetParent() end
   p.baseHeight = -y
-  p:SetHeight(p.baseHeight)
+  p:SetHeight(p.baseHeight + MENU_FOOTER)
   themed.windows[p] = true
   themed.roots[p] = true
   p:SetScript("OnShow", function(self)

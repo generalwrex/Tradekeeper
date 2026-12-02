@@ -17,12 +17,12 @@ It works for every profession: Enchanting, Tailoring, Leatherworking, Blacksmith
 *   **Stock targets** in the Keeper's Ledger: "always keep 20 Strange Dust in my bags" and it tops you up every bank visit
 *   **Keeper's Ledger:** your mats across all your characters, with a fuzzy search. Item tooltips show who has what
 *   **Guild bank:** put your outgrown and too-high mats in the tab you have open, and restock from it. Only when you click, since anything you put in belongs to the guild
-*   **Mark junk to sell or to destroy.** Two lists. Click the coin, click items in your bags (works with bag addons). At a vendor Tradekeeper offers to sell the one list and destroy the other, and only does it when you click
-*   **Ctrl + Alt + right-click** any item in your bags for a quick menu: mark it to sell or destroy, keep some in your bags, or put it in one of your bank areas
+*   **Vendor areas.** Paint a To vendor area on your bags and drop junk in it (a To destroy one too if you want). At a vendor Tradekeeper lists what's in there and sells or destroys it, only when you click
+*   **Ctrl + Alt + right-click** any item in your bags for a quick menu: keep some in your bags, put it in one of your areas, or keep it out of one
 *   Uses your reagent bag first, keeps some normal bag slots free, stacks half stacks, and lets you pick which bank bags mats go in
 *   Enchanting extras: keep your max-level mats, and bank old runed rods once you have the next one
 *   **BetterBags?** It sorts by category instead of by slot, so Tradekeeper gives it categories: one per profession ("Tailoring mats"), plus "To sell" and "To destroy"
-*   **Modules.** Don't use the Ledger, marks, Layout, Get Mats or the guild bank stuff? Switch it off in Settings and it's gone
+*   **Modules.** Don't use the Ledger, vendor areas, painting, Get Mats or the guild bank stuff? Switch it off in Settings and it's gone
 *   Two looks: Classic and Modern
 *   A blacklist for anything you never want touched
 *   Tells you when a newer version is out. The only thing it sends to other players is its version number
@@ -38,7 +38,7 @@ Open each profession window once so Tradekeeper can read your recipes.
 *   `/tk` sorts your mats at the bank, or opens the menu anywhere else (on the profession you picked last)
 *   `/tk ledger` opens the Keeper's Ledger
 *   `/tk layout` opens the layout, `/tk paint` paints on your open bags, `/tk tidy` puts your bags (and bank, when it's open) in order
-*   `/tk marks` shows what you marked to sell or destroy
+*   `/tk marks` shows what's in your vendor areas
 *   `/tk setup` runs the setup again, `/tk tour` shows you around
 *   `/tk why <item>` tells you where an item goes and why
 *   `/tk bug` if something breaks, then paste it on GitHub

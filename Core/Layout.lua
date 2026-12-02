@@ -135,8 +135,8 @@ AREA_KINDS = {
   { "recipes", "Recipes", function(id) return ItemClass(id) == 9 end },
   { "keys", "Keys", function(id) return ItemClass(id) == 13 end },
   { "junk", "Gray junk", function(id) return Quality(id) == 0 end },
-  { "vendor", "To vendor (marked to sell + gray junk)", function(id) return MarkOf(id) == "sell" or Quality(id) == 0 end, module = "Marks" },
-  { "destroy", "Marked to destroy", function(id) return MarkOf(id) == "destroy" end, module = "Marks" },
+  { "vendor", "To vendor", function(id) return MarkOf(id) == "sell" or Quality(id) == 0 end, module = "Marks" },
+  { "destroy", "To destroy", function(id) return MarkOf(id) == "destroy" end, module = "Marks" },
 }
 local kindByKey = {}
 for _, k in ipairs(AREA_KINDS) do kindByKey[k[1]] = k end

@@ -59,14 +59,26 @@ function SellPrice(id)
   return select(11, ItemInfo(id)) or 0
 end
 
--- Marked items sitting in your bags: { { id, bag, slot, count } }
+-- A slot painted with a vendor area ("To vendor" -> sell, "Marked to destroy" -> destroy) counts
+-- as marked: whatever you put there goes on that list at a vendor (you still confirm first).
+local AREA_FOR = { sell = "vendor", destroy = "destroy" }
+local function InMarkArea(kind, bag, slot)
+  if not (LayoutOn and LayoutOn() and ModuleOn("Marks")) then return false end
+  local place = PlaceOf(bag)
+  local zid = place and Layout().slots[SlotKey(place, slot)]
+  local z = zid and ZoneByID(zid)
+  return z ~= nil and z.kind == AREA_FOR[kind]
+end
+
+-- Marked items sitting in your bags: { { id, bag, slot, count } } (marked items, plus anything in
+-- a slot painted with that kind of vendor area)
 function MarkedInBags(kind)
   local list = {}
   if not db then return list end
   for _, bag in ipairs(BagIDs()) do
     for slot = 1, (GetNumSlots(bag) or 0) do
       local id = GetItemIDAt(bag, slot)
-      if id and MarkOf(id) == kind and not IsLocked(bag, slot) then
+      if id and (MarkOf(id) == kind or InMarkArea(kind, bag, slot)) and not IsLocked(bag, slot) then
         list[#list + 1] = { id = id, bag = bag, slot = slot, count = SlotCount(bag, slot) }
       end
     end

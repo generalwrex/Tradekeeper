@@ -44,6 +44,7 @@ local function Section(w, kind, y)
     t:AddLine("Click, then click items in your bags (works with bag addons). Click again or press Escape to stop. Or drop an item on this button.", 1, 1, 1, true)
   end, 20)
   sec.add:SetPoint("TOPRIGHT", w, "TOPLEFT", 20 + LIST_W, y - 24)
+  sec.add:Hide() -- vendor areas replaced marking items one by one
   sec.add:SetScript("OnReceiveDrag", function() Safely("marks", Drop) end)
   sec.rows = {}
   for i = 1, ROWS do
@@ -79,8 +80,8 @@ local function Section(w, kind, y)
   sec.empty = w:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   sec.empty:SetPoint("TOPLEFT", 26, y - 52)
   sec.empty:SetWidth(LIST_W - 12); sec.empty:SetJustifyH("LEFT")
-  sec.empty:SetText(kind == "sell" and "Nothing yet. Mark junk you always vendor (Ctrl + Alt + right-click an item, or Mark items)."
-    or "Nothing yet. Mark things you always throw away. They're only destroyed when you click Destroy.")
+  sec.empty:SetText(kind == "sell" and "Nothing yet. Paint a To vendor area on your bags (Paint my bags) and drop junk in it."
+    or "Nothing yet. Paint a To destroy area and drop things in it. Nothing is destroyed until you click Destroy.")
   -- mouse wheel over the list scrolls it
   local wheel = CreateFrame("Frame", nil, w)
   wheel:SetPoint("TOPLEFT", 20, y - 48)
@@ -105,7 +106,7 @@ local function BuildMarks()
     local close = CreateFrame("Button", nil, w, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -4, -4)
   end
-  if w.SetTitle then w:SetTitle("Tradekeeper Marked Items") end
+  if w.SetTitle then w:SetTitle("Tradekeeper Vendor") end
   if w.SetPortraitToAsset then w:SetPortraitToAsset(ICON)
   elseif w.SetPortraitTextureRaw then w:SetPortraitTextureRaw(ICON) end
   w:SetSize(W, H)
@@ -140,22 +141,22 @@ local function BuildMarks()
   -- the two big buttons
   local by = -88 - 2 * (48 + ROWS * ROW_H) - 24
   w.sellNow = SmallButton(w, "Sell", 120, function() SellMarked() end, function(t)
-    t:AddLine("Sell your marked items")
-    t:AddLine("Sells everything on the sell list that's in your bags (never the bank). Works while you're talking to a vendor.", 1, 1, 1, true)
+    t:AddLine("Sell what's in your To vendor area")
+    t:AddLine("Sells everything in your To vendor slots (never the bank). Works while you're talking to a vendor.", 1, 1, 1, true)
     t:AddLine("The vendor's Buyback tab keeps the last 12 if you change your mind.", 0.6, 0.6, 0.6, true)
   end, 26)
   w.sellNow:SetPoint("TOPLEFT", 20, by)
   w.destroyNow = SmallButton(w, "Destroy", 120, function()
-    if #MarkedInBags("destroy") == 0 then return Print("Nothing on the destroy list is in your bags.") end
+    if #MarkedInBags("destroy") == 0 then return Print("Your To destroy area is empty.") end
     w.confirm:Show()
     RefreshMarks()
   end, function(t)
-    t:AddLine("Destroy your marked items")
-    t:AddLine("Destroys everything on the destroy list that's in your bags (never the bank). It asks first. This can't be undone.", 1, 1, 1, true)
+    t:AddLine("Destroy what's in your To destroy area")
+    t:AddLine("Destroys everything in your To destroy slots (never the bank). It asks first. This can't be undone.", 1, 1, 1, true)
   end, 26)
   w.destroyNow:SetPoint("LEFT", w.sellNow, "RIGHT", 8, 0)
   w.askRow = ToggleRow(w, "vendorAsk", "Open at vendors",
-    "When you talk to a vendor and have marked items in your bags, this window opens next to it. Nothing is sold or destroyed until you click.")
+    "When you talk to a vendor and your vendor areas have something in them, this window opens next to it. Nothing is sold or destroyed until you click.")
   w.askRow:SetWidth(120)
   w.askRow:SetPoint("LEFT", w.destroyNow, "RIGHT", 8, 0)
 
@@ -207,8 +208,11 @@ function RefreshMarks()
     for _, e in ipairs(MarkedInBags(kind)) do inBags[e.id] = (inBags[e.id] or 0) + e.count end
   end
   for _, sec in ipairs({ w.sell, w.destroy }) do
-    local list = {}
-    for id in pairs(MarkList(sec.kind)) do list[#list + 1] = { id = id, name = ItemName(id) } end
+    -- what's sitting in your To vendor / To destroy areas right now
+    local list, seen = {}, {}
+    for _, e in ipairs(MarkedInBags(sec.kind)) do
+      if not seen[e.id] then seen[e.id] = true; list[#list + 1] = { id = e.id, name = ItemName(e.id) } end
+    end
     table.sort(list, function(a, b)
       local ba, bb = inBags[a.id] and 1 or 0, inBags[b.id] and 1 or 0
       if ba ~= bb then return ba > bb end -- the ones in your bags first
@@ -229,7 +233,7 @@ function RefreshMarks()
     local here = 0
     for _, e in ipairs(list) do if inBags[e.id] then here = here + 1 end end
     local more = #list > ROWS and ("  |cff999999(scroll for " .. (#list - ROWS) .. " more)|r") or ""
-    sec.info:SetText(#list .. " marked, " .. here .. " in your bags" .. more)
+    sec.info:SetText(#list .. " kinds of items in your " .. (sec.kind == "sell" and "To vendor" or "To destroy") .. " area" .. more)
   end
   local copper, stacks, unsellable = SellValue()
   local toDestroy = #MarkedInBags("destroy")
@@ -237,7 +241,7 @@ function RefreshMarks()
     local parts = {}
     if stacks > 0 then parts[#parts + 1] = "sell " .. stacks .. " for " .. MoneyText(copper) end
     if toDestroy > 0 then parts[#parts + 1] = "destroy " .. toDestroy end
-    w.vendorLine:SetText(#parts > 0 and ("At a vendor: " .. table.concat(parts, ", ") .. "?") or "At a vendor: nothing marked in your bags.")
+    w.vendorLine:SetText(#parts > 0 and ("At a vendor: " .. table.concat(parts, ", ") .. "?") or "At a vendor: your vendor areas are empty.")
   else
     w.vendorLine:SetText(stacks > 0 and ("Your sell list is worth " .. MoneyText(copper) .. " right now.") or "")
   end
