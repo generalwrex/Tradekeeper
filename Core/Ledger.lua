@@ -16,8 +16,21 @@ function PlayerFullName()
   return first
 end
 
+-- Forever's GetRealmName() can come back empty: keep the last good one (this session, then the
+-- last one saved) so the character key never flips and splits a character's settings
+local goodRealm
+function RealmName()
+  local r = GetRealmName and GetRealmName()
+  if type(r) == "string" and r ~= "" then
+    goodRealm = r
+    if db then db.lastRealm = r end
+    return r
+  end
+  return goodRealm or (db and db.lastRealm) or "?"
+end
+
 function CharKey()
-  return PlayerFullName() .. "-" .. (GetRealmName and GetRealmName() or "?")
+  return PlayerFullName() .. "-" .. RealmName()
 end
 
 -- Only crafting-type things go in the ledger (keeps saved data small)
@@ -51,7 +64,7 @@ function SnapshotChar()
   if not db then return end
   db.chars = db.chars or {}
   -- Older saves keyed you by first name only: move that entry over
-  local realm = GetRealmName and GetRealmName() or "?"
+  local realm = RealmName()
   local oldKey = (UnitName("player") or "?") .. "-" .. realm
   if oldKey ~= CharKey() and db.chars[oldKey] and not db.chars[CharKey()] then
     db.chars[CharKey()], db.chars[oldKey] = db.chars[oldKey], nil
