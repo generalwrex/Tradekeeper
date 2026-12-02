@@ -31,24 +31,19 @@ function BagAddonName()
   end
 end
 
--- Painting on bags works with the game's own bags and Bagnon (both show bags slot by slot).
--- BetterBags groups items by category instead, so there Tradekeeper adds categories (Core/BagCategories.lua).
-local PAINT_OK = { Bagnon = true }
-
--- True when painting right on your bag windows works with what draws your bags
+-- Painting tries any bag window and paints every slot it can read. Only a bag addon where we
+-- found no readable slot at all is skipped (remembered in db.bagPaintBroken).
 function BagPaintWorks()
   local name = BagAddonName()
-  if not name then return true end
-  if not PAINT_OK[name] then return false end
-  return not (db.bagPaintBroken and db.bagPaintBroken[name])
+  return not (name and db.bagPaintBroken and db.bagPaintBroken[name])
 end
 
--- One line saying why painting on bags is or isn't available
+-- One line saying how painting on bags works with what draws your bags
 function BagPaintNote()
   local name = BagAddonName()
-  if BagPaintWorks() then return name and ("Works with " .. name .. ".") or "Paint right on your bag windows." end
-  if name == "BetterBags" then return "BetterBags sorts by category, so Tradekeeper adds its own categories there (Settings)." end
-  return name .. " isn't supported yet (the game's bags, Bagnon and BetterBags are). Use the grid above."
+  if not BagPaintWorks() then return "Couldn't read " .. name .. "'s bag slots. Use the grid above." end
+  if name == "BetterBags" then return "Works with BetterBags (it groups by category, so painted slots show in their groups)." end
+  return name and ("Works with " .. name .. ".") or "Paint right on your bag windows."
 end
 
 ------------------------------------------------------------------------

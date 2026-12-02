@@ -95,10 +95,70 @@ function ZoneByID(id)
   for _, z in ipairs(Layout().zones) do if z.id == id then return z end end
 end
 
+-- Kinds of things an area can hold besides a profession's mats (z.kind). Tidy and Rearrange put
+-- them in their area on the side they're on (bags or bank); only mats ever cross between the two.
+-- Deciphered / undeciphered scrolls show up when Scrollkeeper is loaded (it knows which is which).
+local function SK() return _G.ScrollkeeperNS end
+local readNeeds = {}
+local function NeedsComprehension(id)
+  if readNeeds[id] ~= nil then return readNeeds[id] end
+  local sk = SK()
+  if not (sk and sk.RequirementFromLines and C_TooltipInfo and C_TooltipInfo.GetItemByID) then return false end
+  local ok, data = pcall(InGlobal, C_TooltipInfo.GetItemByID, id)
+  if not (ok and type(data) == "table" and type(data.lines) == "table") then return false end
+  local okR, needs = pcall(sk.RequirementFromLines, data.lines)
+  readNeeds[id] = (okR and needs ~= nil) and true or false
+  return readNeeds[id]
+end
+local function IsScroll(id)
+  local c, s = ItemClass(id)
+  return c == 0 and s == 4
+end
+local function Quality(id)
+  local q = C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(id)
+  return q
+end
+AREA_KINDS = {
+  { "potions", "Potions and elixirs", function(id) local c, s = ItemClass(id); return c == 0 and (s == 1 or s == 2 or s == 3) end },
+  { "food", "Food and drink", function(id) local c, s = ItemClass(id); return c == 0 and s == 5 end },
+  { "bandages", "Bandages", function(id) local c, s = ItemClass(id); return c == 0 and s == 7 end },
+  { "enhance", "Oils and enhancements", function(id) local c, s = ItemClass(id); return c == 0 and s == 6 end },
+  { "consumables", "All consumables", function(id) local c = ItemClass(id); return c == 0 and not IsScroll(id) end },
+  { "scrolls", "Scrolls", IsScroll },
+  { "deciphered", "Deciphered scrolls", function(id)
+      local sk = SK()
+      return IsScroll(id) and sk and sk.IsMageScroll and sk.IsMageScroll(id) and not NeedsComprehension(id) or false
+    end, needs = "Scrollkeeper" },
+  { "undeciphered", "Undeciphered scrolls", function(id) return IsScroll(id) and NeedsComprehension(id) end, needs = "Scrollkeeper" },
+  { "quest", "Quest items", function(id) return ItemClass(id) == 12 end },
+  { "gear", "Gear", function(id) local c = ItemClass(id); return c == 2 or c == 4 end },
+  { "recipes", "Recipes", function(id) return ItemClass(id) == 9 end },
+  { "keys", "Keys", function(id) return ItemClass(id) == 13 end },
+  { "junk", "Gray junk", function(id) return Quality(id) == 0 end },
+}
+local kindByKey = {}
+for _, k in ipairs(AREA_KINDS) do kindByKey[k[1]] = k end
+function AreaKind(key) return kindByKey[key] end
+-- kinds that work right now (Scrollkeeper's only with Scrollkeeper loaded)
+function AreaKindsAvailable()
+  local out = {}
+  for _, k in ipairs(AREA_KINDS) do
+    if not k.needs or (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(k.needs)) then out[#out + 1] = k end
+  end
+  return out
+end
+function KindWants(key, id)
+  local k = kindByKey[key]
+  if not (k and id) then return false end
+  local ok, yes = pcall(k[3], id)
+  return ok and yes and true or false
+end
+
 function ZoneLabel(z)
   if not z then return "?" end
   if z.name and z.name ~= "" then return z.name end
   if z.line then return ProfName(z.line) end
+  if z.kind and kindByKey[z.kind] then return kindByKey[z.kind][2] end
   if next(z.items or {}) then return "My items" end
   return "Keep clear"
 end
@@ -149,6 +209,7 @@ function PinnedAt(key) return Layout().pins[key] end
 function ZoneWants(z, id)
   if z.exclude and z.exclude[id] then return nil end
   if z.items and z.items[id] then return RANK_LISTED end
+  if z.kind and KindWants(z.kind, id) then return RANK_PROF end
   if z.line then
     for _, line in ipairs(ProfsFor(id)) do if line == z.line then return RANK_PROF end end
   end

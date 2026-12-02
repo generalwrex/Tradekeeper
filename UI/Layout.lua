@@ -464,11 +464,17 @@ local function BuildLayout()
   end
   local function SetZoneProf(z, line)
     z.line = line or nil
+    z.kind = nil
     RefreshLayout()
   end
-  w.profButton = SmallButton(w, "Profession", LEFT_W, nil, function(t)
-    t:AddLine("Profession")
-    t:AddLine("Mats this profession uses go to this area. Only your professions are listed. \"No profession\" = only the items on its list (or nothing: keeps it clear).", 1, 1, 1, true)
+  local function SetZoneKind(z, key)
+    z.kind = key
+    z.line = nil
+    RefreshLayout()
+  end
+  w.profButton = SmallButton(w, "What goes here", LEFT_W, nil, function(t)
+    t:AddLine("What goes here")
+    t:AddLine("A profession's mats (only yours are listed), or other things: potions, food, scrolls, quest items, gear, gray junk... \"Only its list\" = just the items you put on its list (or nothing: keeps it clear).", 1, 1, 1, true)
   end)
   local arrow = w.profButton:CreateTexture(nil, "OVERLAY")
   arrow:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
@@ -481,11 +487,17 @@ local function BuildLayout()
       local list = ProfChoices(z)
       if MenuUtil and MenuUtil.CreateContextMenu then
         MenuUtil.CreateContextMenu(self, function(_, root)
-          root:CreateTitle("Mats for this area")
+          root:CreateTitle("What goes in this area")
           for _, line in ipairs(list) do
-            root:CreateRadio(line and ProfName(line) or "No profession",
-              function() return (z.line or false) == line end,
+            root:CreateRadio(line and (ProfName(line) .. " mats") or "Only its list (or keep clear)",
+              function() return line and z.line == line or (not line and not z.line and not z.kind) end,
               function() Safely("layout profession", SetZoneProf, z, line) end)
+          end
+          root:CreateDivider()
+          root:CreateTitle("Other things")
+          for _, k in ipairs(AreaKindsAvailable()) do
+            root:CreateRadio(k[2], function() return z.kind == k[1] end,
+              function() Safely("layout kind", SetZoneKind, z, k[1]) end)
           end
         end)
       else
@@ -828,7 +840,7 @@ function RefreshLayout()
   w.itemsButton:SetShown(z ~= nil)
   if z then
     if not w.nameBox:HasFocus() and (w.nameBox:GetText() or "") ~= (z.name or "") then w.nameBox:SetText(z.name or "") end
-    w.profButton:SetText(z.line and ProfName(z.line) or "No profession")
+    w.profButton:SetText(z.line and (ProfName(z.line) .. " mats") or (z.kind and AreaKind(z.kind) and AreaKind(z.kind)[2]) or "Only its list")
     local n = 0
     for _ in pairs(z.items) do n = n + 1 end
     w.itemsButton:SetText("Items on its list (" .. n .. ")")

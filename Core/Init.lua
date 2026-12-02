@@ -117,7 +117,7 @@ function IsSimple() return db and db.mode == "simple" or false end
 MODULES = {
   { "Ledger", "Keeper's Ledger", "Your mats across characters, and their counts in item tooltips. Stock targets keep working (the menu and /tk keep)." },
   { "Marks", "Sell and destroy marks", "Marked Items, the coin button, marks in tooltips, the window at vendors, and BetterBags' To sell / To destroy." },
-  { "Layout", "Layout", "Painting where things go in your bank and bags. Off: mats just go to free slots." },
+  { "Layout", "Paint my bags", "Painting where things go in your bags and bank (areas, pins, Tidy). Off: things just go to free slots." },
   { "GetMats", "Get Mats", "The Get Mats button and count on profession windows." },
   { "Guild", "Guild bank", "The Tradekeeper tab and menu on the guild bank." },
 }

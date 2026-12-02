@@ -16,7 +16,7 @@ function EnchantingName()
     or (GetSpellInfo and GetSpellInfo(7411)) or "Enchanting"
 end
 
-local function ItemClass(id)
+function ItemClass(id)
   if C_Item and C_Item.GetItemInfoInstant then return select(6, C_Item.GetItemInfoInstant(id)) end
   if GetItemInfoInstant then return select(6, GetItemInfoInstant(id)) end
 end
