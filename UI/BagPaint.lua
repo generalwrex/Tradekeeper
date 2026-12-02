@@ -121,6 +121,9 @@ function SlotMenu(o)
       end
     end
     if z then
+      root:CreateCheckbox("Sort " .. ZoneLabel(z) .. " A-Z", function() return z.sortAZ and true or false end, function()
+        Safely("bag paint", function() z.sortAZ = (not z.sortAZ) or nil; if ns.RefreshLayout then ns.RefreshLayout() end end)
+      end)
       root:CreateButton("Clear this slot", function() Safely("bag paint", LayoutApplyOnBag, o.place, o.slot, "erase"); ns.RefreshBagPaint() end)
     end
     if pinned then

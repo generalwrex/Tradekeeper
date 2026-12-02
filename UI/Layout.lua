@@ -528,7 +528,7 @@ local function BuildLayout()
   end)
   w.profButton:SetPoint("TOPLEFT", 16, y0 - 56)
 
-  w.itemsButton = SmallButton(w, "Items on its list", LEFT_W, function()
+  w.itemsButton = SmallButton(w, "Items on its list", LEFT_W - 60, function()
     if not selectedZone then return end
     w.items:SetShown(not w.items:IsShown())
     RefreshLayout()
@@ -537,6 +537,17 @@ local function BuildLayout()
     t:AddLine("Any items you name go to this area first, before its profession's mats. Works for things that aren't mats too.", 1, 1, 1, true)
   end)
   w.itemsButton:SetPoint("TOPLEFT", 16, y0 - 82)
+  -- A-Z: keep this area's items in name order (Tidy / Rearrange)
+  w.azButton = SmallButton(w, "A-Z", 56, function()
+    local z = selectedZone and ZoneByID(selectedZone)
+    if not z then return end
+    z.sortAZ = (not z.sortAZ) or nil
+    RefreshLayout()
+  end, function(t)
+    t:AddLine("Sort A-Z")
+    t:AddLine("Keep this area's items in name order. Tidy (and Rearrange on every sort) puts them in order.", 1, 1, 1, true)
+  end)
+  w.azButton:SetPoint("LEFT", w.itemsButton, "RIGHT", 4, 0)
 
   -- Right: your bags and the bank's, as a bag bar (each bag's own icon, like the game's bag bar)
   w.tabButtons = {}
@@ -856,12 +867,15 @@ function RefreshLayout()
   w.nameBox:SetShown(z ~= nil)
   w.profButton:SetShown(z ~= nil)
   w.itemsButton:SetShown(z ~= nil)
+  w.azButton:SetShown(z ~= nil)
   if z then
+    w.azButton:SetText(z.sortAZ and "|cff40ff40A-Z|r" or "A-Z")
+    if z.sortAZ then w.azButton:LockHighlight() else w.azButton:UnlockHighlight() end
     if not w.nameBox:HasFocus() and (w.nameBox:GetText() or "") ~= (z.name or "") then w.nameBox:SetText(z.name or "") end
     w.profButton:SetText(z.line and (ProfName(z.line) .. " mats") or (z.kind and AreaKind(z.kind) and AreaKind(z.kind)[2]) or "Only its list")
     local n = 0
     for _ in pairs(z.items) do n = n + 1 end
-    w.itemsButton:SetText("Items on its list (" .. n .. ")")
+    w.itemsButton:SetText("Items on list (" .. n .. ")")
   else
     w.items:Hide()
   end

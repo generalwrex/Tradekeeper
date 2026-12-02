@@ -333,6 +333,56 @@ function RearrangeStep(force)
       end
     end
   end
+  return SortStep(sides)
+end
+
+-- A-Z: areas with sortAZ on keep their items in name order (slot order: your bags in order,
+-- then each bag's slots). One swap per call; empty slots go last. Returns like RearrangeStep.
+function SortStep(sides)
+  local l = Layout()
+  for _, z in ipairs(l.zones) do
+    if z.sortAZ then
+      for _, side in ipairs(sides) do
+        local slots = {}
+        for _, bag in ipairs(side.list) do
+          local place = PlaceOf(bag)
+          for slot = 1, (GetNumSlots(bag) or 0) do
+            if place and l.slots[SlotKey(place, slot)] == z.id then slots[#slots + 1] = { bag = bag, slot = slot } end
+          end
+        end
+        local items = {}
+        for _, s in ipairs(slots) do
+          local id = GetItemIDAt(s.bag, s.slot)
+          if id then items[#items + 1] = { id = id, name = ItemName(id) } end
+        end
+        table.sort(items, function(a, b)
+          if a.name ~= b.name then return a.name < b.name end
+          return a.id < b.id
+        end)
+        for i, s in ipairs(slots) do
+          local want = items[i] and items[i].id
+          local here = GetItemIDAt(s.bag, s.slot)
+          if want ~= here then
+            if not want then break end -- only empties left: done
+            -- bring the wanted item here from a later slot in this area
+            for j = i + 1, #slots do
+              local t = slots[j]
+              if GetItemIDAt(t.bag, t.slot) == want then
+                if IsLocked(t.bag, t.slot) or IsLocked(s.bag, s.slot) then return "wait" end
+                local key = SlotKey(PlaceOf(s.bag), s.slot)
+                run.layoutTries = run.layoutTries or {}
+                if (run.layoutTries["az" .. key] or 0) >= 3 then break end
+                run.layoutTries["az" .. key] = (run.layoutTries["az" .. key] or 0) + 1
+                MoveItem(t.bag, t.slot, s.bag, s.slot)
+                return true
+              end
+            end
+            break
+          end
+        end
+      end
+    end
+  end
 end
 
 -- What's in each bank slot (for the painter's icons, also away from the bank)
