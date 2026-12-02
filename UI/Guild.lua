@@ -63,10 +63,21 @@ local function CloneGuildTab(host)
       CopyRegion(r, b, map)
     end
   end
+  -- Their normal / pushed / highlight / checked art. An atlas has to go through a texture object:
+  -- handing its name to Set*Texture as if it were a file draws garbage (the black checked tab).
   local function Tex(get, set, mode)
     local r = get and get(sbtn)
-    local tex = r and (r.GetAtlas and r:GetAtlas() or r:GetTexture())
-    if tex then set(b, tex, mode) end
+    if not r then return end
+    local atlas = r.GetAtlas and r:GetAtlas()
+    if atlas then
+      local t = b:CreateTexture()
+      t:SetAtlas(atlas)
+      if mode and t.SetBlendMode then t:SetBlendMode(mode) end
+      set(b, t)
+    else
+      local tex = r:GetTexture()
+      if tex then set(b, tex, mode) end
+    end
   end
   Tex(sbtn.GetNormalTexture, b.SetNormalTexture)
   Tex(sbtn.GetPushedTexture, b.SetPushedTexture)
@@ -142,6 +153,40 @@ function UpdateGuildButton()
   if MenuShownOn(host) then RefreshPopout() end
 end
 ns.UpdateGuildButton = UpdateGuildButton
+
+-- /tk guildtabinfo: the guild bank's first side tab next to ours, piece by piece (for fixing the look)
+function GuildTabInfo()
+  local function R(f)
+    if not f then return "none" end
+    local w, h = f:GetSize()
+    local l, b2, rw, rh = f:GetRect()
+    return ("%.0fx%.0f rect %s"):format(w or 0, h or 0, l and ("%.0f,%.0f %.0fx%.0f"):format(l, b2, rw, rh) or "-")
+  end
+  local function Regions(label, f)
+    if not f then return Print(label .. ": none") end
+    Print(("%s %s: %s, %s/%d, scale %.2f"):format(label, f:GetName() or "?", R(f), f:GetFrameStrata(), f:GetFrameLevel(), f:GetEffectiveScale()))
+    for _, r in ipairs({ f:GetRegions() }) do
+      if r.GetObjectType and r:GetObjectType() == "Texture" then
+        local layer, sub = r:GetDrawLayer()
+        Print(("   tex %s %s/%s atlas=%s file=%s %s shown=%s a=%.2f"):format(r:GetName() or "-", tostring(layer), tostring(sub),
+          tostring(r.GetAtlas and r:GetAtlas()), tostring(r:GetTexture()), R(r), tostring(r:IsShown()), r:GetAlpha() or 0))
+      end
+    end
+    for _, g in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetCheckedTexture" }) do
+      local t = f[g] and f[g](f)
+      if t then Print(("   %s: atlas=%s file=%s %s"):format(g:sub(4), tostring(t.GetAtlas and t:GetAtlas()), tostring(t:GetTexture()), R(t))) end
+    end
+  end
+  local src = _G.GuildBankTab1
+  local sbtn = src and (rawget(src, "Button") or _G[(src:GetName() or "") .. "Button"])
+  Regions("Theirs", src)
+  Regions("Their button", sbtn)
+  local icon = sbtn and (rawget(sbtn, "IconTexture") or rawget(sbtn, "icon") or _G[(sbtn:GetName() or "") .. "IconTexture"])
+  Print("Their icon: " .. (icon and R(icon) or "not found"))
+  Regions("Ours", gholder)
+  Regions("Our button", gbutton)
+  Print("Our icon: " .. ((gbutton and gbutton.skIcon) and (R(gbutton.skIcon) .. " file=" .. tostring(gbutton.skIcon:GetTexture())) or "none"))
+end
 
 -- Keep the count fresh while the guild bank is open
 local ev = CreateFrame("Frame")

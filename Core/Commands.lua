@@ -109,6 +109,8 @@ SlashCmdList.TRADEKEEPER = function(msg)
     StartTour()
   elseif cmd == "tabinfo" then
     ProfTabInfo()
+  elseif cmd == "guildtabinfo" then
+    GuildTabInfo()
   elseif cmd == "about" then
     ToggleAbout()
     print(IconTag(14) .. " Tradekeeper " .. VERSION .. " by " .. AUTHOR)

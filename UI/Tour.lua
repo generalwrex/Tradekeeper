@@ -53,19 +53,7 @@ TOUR_STEPS = {
   { title = "Keeper's Ledger", target = function() return popout and popout.ledgerBtn end,
     text = "Stock targets (\"always keep 20 of this in my bags\"; Restock now tops them up) and your mats across all your characters. Right-click one there to mark it safe to sell." },
   { title = "Paint my bags", advanced = true, target = function() return popout and popout.paintBtn end,
-    text = "The bag button: pick where things go by painting right on your bags. Next: the Layout window behind it." },
-  { title = "Paint on my bags", advanced = true, layout = true, target = function()
-      local w = LayoutWindow and LayoutWindow()
-      if not w then return nil end
-      return (w.grid and w.grid:IsShown()) and w.grid or w.onBagsPanel
-    end,
-    text = "Make an area (one per profession, or a list of items), pick a brush (slot, row, column, whole bag or pin) and paint right on your open bags. Drag to paint many, right-click clears. An area with nothing in it keeps those slots clear." },
-  { title = "The grid", advanced = true, layout = true, target = LayoutPart("onBags"),
-    text = "Bags closed, or a bag addon that can't be painted? Paint in the grid in this window instead. This button switches between your bags and the grid." },
-  { title = "Tidy", advanced = true, layout = true, target = LayoutPart("tidy"),
-    text = "Moves what's already in your bank into its painted spots. Away from the bank, /tk tidy sorts your own bags the same way." },
-  { title = "Copy a layout", advanced = true, layout = true, target = LayoutPart("copy"),
-    text = "Take another character's layout instead of painting it again." },
+    text = "The bag button opens Bag Painter (it comes with Tradekeeper): paint an area for each profession's mats right on your bags and bank, and that's where Tradekeeper puts them at the bank. Bag Painter's panel has its own short tour (the ? on it)." },
   { title = "Bank bags", advanced = true, target = function() return popout and popout.bankHeader end,
     text = "Pick which bank bags mats go in. With none picked, any bag is used." },
   { title = "Settings", target = function() return popout and popout.gear end,
