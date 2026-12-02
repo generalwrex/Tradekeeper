@@ -442,5 +442,29 @@ function TidyBank(manual)
 end
 Tidy = TidyBank
 
+-- The game's Clean Up Bags (and the bank's) sorts everything its own way; afterwards Tidy puts
+-- your painted areas and pins back. Waits until the bags have been quiet for 2 s (the cleanup
+-- moves things over a few seconds). Setting tidyAfterCleanup; only with your layout on.
+local cleanupPending, lastBagUpdate = false, 0
+local cleanupWatch = CreateFrame("Frame")
+cleanupWatch:RegisterEvent("BAG_UPDATE_DELAYED")
+cleanupWatch:SetScript("OnEvent", function() lastBagUpdate = GetTime() end)
+local function AfterCleanup()
+  if not (db and db.tidyAfterCleanup and LayoutOn and LayoutOn()) or cleanupPending then return end
+  cleanupPending = true
+  lastBagUpdate = GetTime()
+  local function Check()
+    if GetTime() - lastBagUpdate < 2 then return C_Timer.After(0.5, Check) end
+    cleanupPending = false
+    if not InCombatLockdown() then Safely("tidy after cleanup", TidyBank, false) end
+  end
+  C_Timer.After(1, Check)
+end
+if C_Container then
+  for _, name in ipairs({ "SortBags", "SortBankBags", "SortAccountBankBags" }) do
+    if type(C_Container[name]) == "function" then hooksecurefunc(C_Container, name, AfterCleanup) end
+  end
+end
+
 ns.stamps = ns.stamps or {}
 ns.stamps["Core/Layout.lua"] = "3.0.11"

@@ -91,6 +91,7 @@ DEFAULTS = {
   guildAbove = true,      -- guild bank button deposits too-high mats (per profession)
   sellTooltip = true,     -- show your sell / destroy marks in tooltips
   vendorAsk = true,       -- at a vendor, open the vendor list when your vendor areas have something
+  tidyAfterCleanup = true, -- the game's Clean Up Bags is followed by Tidy (painted areas, pins)
   layoutPaintBags = true, -- opening Layout starts painting right on your bags (game bags, Bagnon)
   bagCategories = true,   -- BetterBags: add "<Profession> mats", "To sell" and "To destroy" categories
   bagClickMenu = true,    -- Ctrl + Alt + right-click a bag item: Tradekeeper's item menu
