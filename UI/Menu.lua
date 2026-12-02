@@ -151,12 +151,13 @@ function LayoutProfTabs()
   end
 end
 
-MENU_FOOTER = 32 -- the row of module buttons along the bottom
+MENU_FOOTER = 0 -- (module buttons moved back to the top row)
 
 function RefreshPopout()
   if not popout or not popout:IsShown() then return end
-  -- module buttons along the bottom, icon + label: Paint my bags, Vendor, Ledger (a switched-off
-  -- module's button is gone and the rest close up)
+  -- module buttons in the top row after the portrait, icon + label: Paint my bags, Ledger
+  -- (a switched-off module's button is gone and the rest close up)
+  if popout.summary then popout.summary:Hide() end
   local prevBtn
   for _, m in ipairs({ { popout.paintBtn, "Layout" }, { popout.ledgerBtn, "Ledger" } }) do
     local b, on = m[1], ModuleOn(m[2])
@@ -164,7 +165,7 @@ function RefreshPopout()
       b:SetShown(on)
       if on then
         b:ClearAllPoints()
-        if prevBtn then b:SetPoint("LEFT", prevBtn, "RIGHT", 4, 0) else b:SetPoint("BOTTOMLEFT", popout, "BOTTOMLEFT", 20, 12) end
+        if prevBtn then b:SetPoint("LEFT", prevBtn, "RIGHT", 4, 0) else b:SetPoint("LEFT", popout, "TOPLEFT", 66, -40) end
         prevBtn = b
       end
     end
@@ -257,29 +258,25 @@ function RefreshPopout()
     popout.swap:SetEnabled((gbankOpen and not viewOnly) and true or false)
     local deposits = GuildPreview(SelectedProf())
     local label = ProfName(SelectedProf()) .. " mats to this guild tab"
-    popout.swap:SetText(deposits > 0 and (label .. " (" .. deposits .. ")") or label)
-    popout.summary:SetText(deposits == 0 and "|cff40ff40Nothing for this guild tab|r"
-      or string.format("|cffffffff%d|r to this guild tab", deposits))
+    popout.swap:SetText(deposits > 0 and (label .. " (" .. deposits .. ")") or "Nothing for this guild tab")
   elseif toBank then
     local total = toBank + toBags
-    popout.summary:SetText(total == 0 and "|cff40ff40All sorted|r"
-      or string.format("|cffffffff%d|r to bank  |cffffffff%d|r to take out", toBank, toBags))
     local label = "Swap " .. ProfName(SelectedProf()) .. " mats"
-    popout.swap:SetText(total > 0 and (label .. " (" .. total .. ")") or label)
+    popout.swap:SetText(total > 0 and (label .. " (" .. toBank .. " in, " .. toBags .. " out)") or (ProfName(SelectedProf()) .. ": all sorted"))
   else
     -- Away from the bank: say whether this profession syncs by itself next visit
     local text = ""
     if viewOnly then
-      text = "|cffff8040Just looking: no " .. ProfName(SelectedProf()) .. " on this character|r"
+      text = "Just looking: no " .. ProfName(SelectedProf()) .. " here"
     elseif not bankOpen then
       local line = SelectedProf()
       if ProfOn(line) and PS(line, "auto") then
-        text = "|cff999999Syncs when you open your bank|r"
+        text = ProfName(line) .. " sorts when you open your bank"
       else
-        text = "|cff999999Auto is off: open your bank and Swap|r"
+        text = "Auto is off: open your bank and Swap"
       end
     end
-    popout.summary:SetText(text)
+    if text ~= "" then popout.swap:SetText(text) end
   end
 
   local note

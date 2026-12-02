@@ -35,7 +35,7 @@ function LabelButton(parent, icon, text, onClick, tip, height)
   ic:SetSize(16, 16)
   ic:SetPoint("LEFT", 6, 0)
   ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-  b.icon = ic
+  b.labelIcon = ic -- not .icon: the theme treats buttons with .icon as icon-only and leaves them Classic
   local fs = b.GetFontString and b:GetFontString()
   if fs and fs.ClearAllPoints then
     fs:ClearAllPoints()

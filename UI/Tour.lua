@@ -80,6 +80,36 @@ TOUR_STEPS = {
     text = "/tk help lists the commands, and Settings > Show me around runs this again." },
 }
 
+-- The painting panel's own tour (the ? on the panel)
+local function PanelPart(key, index)
+  return function()
+    local b = _G.TradekeeperBagPaintBanner
+    if not b then return nil end
+    if not key then return b end
+    local part = b[key]
+    if index and type(part) == "table" then part = part[index] end
+    return part
+  end
+end
+PAINT_TOUR_STEPS = {
+  { title = "Paint my bags", paint = true, target = PanelPart(),
+    text = "This panel paints where things go, right on your open bags (and the bank's when it's open). Your bags work as usual underneath." },
+  { title = "Areas", paint = true, target = PanelPart("chips", 1),
+    text = "Pick the area you're painting. Make areas in the Layout window (Use the grid): one per profession's mats, potions, scrolls, To vendor, gray junk..." },
+  { title = "Paint or Delete", paint = true, target = PanelPart("modePaint"),
+    text = "Paint mode paints the slots you click or drag over. Delete mode clears them (or unpins, with the Pin brush)." },
+  { title = "Brushes", paint = true, target = PanelPart("brushes", 1),
+    text = "The shape you paint with: one slot, a row, a column, or a whole bag. Pin keeps one item in one exact slot." },
+  { title = "Move", paint = true, target = PanelPart("brushes", 6),
+    text = "Move lets you move items like normal. Wherever you drop one, it's pinned there and stays." },
+  { title = "Right-click", paint = true, target = PanelPart("desc"),
+    text = "Right-click any slot for options: paint it as an area, clear it, pin or unpin the item there, keep that item out of the area, or sort the area A-Z." },
+  { title = "Use the grid", paint = true, target = PanelPart("grid"),
+    text = "Bags closed, or painting the bank from far away? The Layout window has a grid of every bag, plus your areas and options." },
+  { title = "Done", paint = true, target = PanelPart("done"),
+    text = "Done (or Esc) stops painting. Tidy, Clean Up Bags and every sort at the bank put things where you painted them." },
+}
+
 local function ActiveSteps()
   local list = {}
   for _, s in ipairs(TOUR_STEPS) do
@@ -188,7 +218,13 @@ function ShowStep(n)
     glow:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", 6, -6)
     glow:Show()
     -- beside the menu (its right side), level with the part
-    if target == popout then
+    if s.paint and _G.TradekeeperBagPaintBanner then
+      -- under the painting panel, drawn above it
+      local b = _G.TradekeeperBagPaintBanner
+      callout:SetPoint("TOP", b, "BOTTOM", 0, -12)
+      callout:SetFrameLevel((b:GetFrameLevel() or 1) + 40)
+      glow:SetFrameLevel((b:GetFrameLevel() or 1) + 40)
+    elseif target == popout then
       callout:SetPoint("TOPLEFT", popout, "TOPRIGHT", 12, 0)
     elseif s.layout and LayoutWindow and LayoutWindow() then
       -- beside the Layout window, level with the part
@@ -213,6 +249,13 @@ function StartTour()
   steps = ActiveSteps()
   -- the menu, on its own if it isn't open beside something
   if not (popout and popout:IsShown()) then ShowMenuInWorld() end
+  ShowStep(1)
+end
+
+function StartPaintTour()
+  if InCombatLockdown() then return Print("After combat.") end
+  if not callout then Build() end
+  steps = PAINT_TOUR_STEPS
   ShowStep(1)
 end
 

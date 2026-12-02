@@ -544,6 +544,12 @@ local function Banner()
   end, 22)
   b.grid:SetPoint("BOTTOMLEFT", 12, 10)
   b.done = SmallButton(b, "Done", 90, function() StopBagPaint() end, nil, 22)
+  -- ? = a short tour of this panel
+  b.help2 = SmallButton(b, "?", 24, function() StartPaintTour() end, function(t)
+    t:AddLine("How this works")
+    t:AddLine("A short tour of this panel.", 1, 1, 1, true)
+  end, 22)
+  b.help2:SetPoint("TOPRIGHT", -8, -8)
   b.done:SetPoint("BOTTOMRIGHT", -12, 10)
   b:EnableKeyboard(true)
   if b.SetPropagateKeyboardInput then b:SetPropagateKeyboardInput(true) end
