@@ -44,6 +44,7 @@ function SetMark(id, kind, quiet)
   end
   if ns.RefreshLedger then Safely("ledger", ns.RefreshLedger) end
   if ns.RefreshMarks then Safely("marks", ns.RefreshMarks) end
+  if was ~= kind and RefreshBagCategories then RefreshBagCategories() end
 end
 
 -- Click once to mark, again to unmark

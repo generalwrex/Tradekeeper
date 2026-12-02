@@ -137,7 +137,7 @@ function UpdateGuildButton()
     host:HookScript("OnHide", function() if gbutton then gbutton:SetChecked(false) end end)
   end
   PlaceGuildTab(host)
-  gholder:SetShown(db.guildButton and true or false)
+  gholder:SetShown(ModuleOn("Guild"))
   gbutton:SetChecked(MenuShownOn(host) and true or false)
   if MenuShownOn(host) then RefreshPopout() end
 end

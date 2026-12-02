@@ -47,6 +47,7 @@ end
 
 -- Is the layout in charge of where things go?
 function LayoutOn()
+  if not ModuleOn("Layout") then return false end
   local l = Layout()
   return l.on and (next(l.slots) ~= nil or next(l.pins) ~= nil)
 end

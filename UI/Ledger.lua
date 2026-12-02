@@ -87,6 +87,9 @@ function RefreshLedger()
       row = StripeRow(content, LW - 24, LIST_ROW_H)
       row:SetPoint("TOPLEFT", 0, -(i - 1) * LIST_ROW_H)
       row.value:SetPoint("RIGHT", -6, 0)
+      -- Long names stop (with "...") before the count instead of running into it
+      row.name:SetPoint("RIGHT", row.value, "LEFT", -8, 0)
+      row.name:SetWordWrap(false)
       row:SetScript("OnEnter", function(self)
         ItemTooltip(self, self.id, function(t)
           t:AddLine("Right-click: " .. (IsMarkedForSale(self.id) and "unmark" or "mark to sell"), 0.6, 0.6, 0.6)
@@ -318,6 +321,8 @@ local function BuildLedger()
     minus:SetPoint("RIGHT", plus, "LEFT", -2, 0)
     HoldRepeat(minus, function() if row.id then cdb.stock[row.id] = math.max(1, cdb.stock[row.id] - 1); RefreshLedger() end end)
     row.value:SetPoint("RIGHT", minus, "LEFT", -8, 0)
+    row.name:SetPoint("RIGHT", row.value, "LEFT", -8, 0)
+    row.name:SetWordWrap(false)
     row:SetScript("OnEnter", function(self)
       if self.id then ItemTooltip(self, self.id, function(t)
         t:AddLine(" ")
@@ -391,6 +396,7 @@ local function BuildLedger()
 end
 
 function ToggleLedger()
+  if not NeedModule("Ledger") then return end
   if not ledger then BuildLedger() end
   ledger:SetShown(not ledger:IsShown())
 end
@@ -403,8 +409,10 @@ local function ItemMenu(id)
     MenuUtil.CreateContextMenu(UIParent, function(_, root)
       root:CreateTitle(name)
       local mark = MarkOf(id)
-      root:CreateButton(mark == "sell" and "Unmark (to sell)" or "Mark to sell", function() Safely("marks", ToggleForSale, id) end)
-      root:CreateButton(mark == "destroy" and "Unmark (to destroy)" or "Mark to destroy", function() Safely("marks", ToggleDestroy, id) end)
+      if ModuleOn("Marks") then
+        root:CreateButton(mark == "sell" and "Unmark (to sell)" or "Mark to sell", function() Safely("marks", ToggleForSale, id) end)
+        root:CreateButton(mark == "destroy" and "Unmark (to destroy)" or "Mark to destroy", function() Safely("marks", ToggleDestroy, id) end)
+      end
       if cdb.stock[id] then
         root:CreateButton("Remove stock target (" .. cdb.stock[id] .. ")", function() Safely("stock target", function()
           cdb.stock[id] = nil
@@ -416,7 +424,7 @@ local function ItemMenu(id)
       end
       -- bank layout: put it on an area's list
       local zones = Layout().zones
-      if #zones > 0 then
+      if #zones > 0 and ModuleOn("Layout") then
         local sub = root:CreateButton("Bank area")
         for _, z in ipairs(zones) do
           local listed = z.items[id]

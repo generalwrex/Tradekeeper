@@ -68,14 +68,15 @@ SlashCmdList.TRADEKEEPER = function(msg)
   local cmd, rest = msg:match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
   if cmd == "" then
-    -- at the bank: swap. Anywhere else: the menu (or settings, if that's turned off).
+    -- at the bank: swap. Anywhere else: the menu.
     if bankOpen then Swap(true)
-    elseif db.worldMenu then ToggleMenuInWorld()
-    else OpenOptions() end
+    else ToggleMenuInWorld() end
   elseif cmd == "mats" then
     GetMats(tonumber(rest) or 1)
   elseif cmd == "ledger" then
     ToggleLedger()
+  elseif (cmd == "sell" or cmd == "destroy") and not NeedModule("Marks") then
+    return
   elseif (cmd == "sell" or cmd == "destroy") and rest:match("^%s*$") and not HoveredItem() then
     SetMarkMode(markMode ~= cmd and cmd or nil)
   elseif cmd == "sell" or cmd == "destroy" then
@@ -104,6 +105,8 @@ SlashCmdList.TRADEKEEPER = function(msg)
     ToggleLayout()
   elseif cmd == "paint" then
     ToggleBagPaint()
+  elseif cmd == "tidy" and not NeedModule("Layout") then
+    return
   elseif cmd == "tidy" then
     TidyBank(true)
   elseif cmd == "setup" then
@@ -112,6 +115,8 @@ SlashCmdList.TRADEKEEPER = function(msg)
     StartTour()
   elseif cmd == "tabinfo" then
     ProfTabInfo()
+  elseif cmd == "paintinfo" then
+    BagPaintInfo()
   elseif cmd == "about" then
     ToggleAbout()
     print(IconTag(14) .. " Tradekeeper " .. VERSION .. " by " .. AUTHOR)
@@ -121,7 +126,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     table.sort(names)
     local parts = {}
     for _, path in ipairs(names) do parts[#parts + 1] = path .. "=" .. ns.stamps[path] end
-    print("Files loaded (" .. #names .. "/42): " .. table.concat(parts, ", "))
+    print("Files loaded (" .. #names .. "/43): " .. table.concat(parts, ", "))
   elseif cmd == "open" then
     OpenProfession()
   elseif cmd == "theme" then

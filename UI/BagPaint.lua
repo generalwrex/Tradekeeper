@@ -31,10 +31,24 @@ function BagAddonName()
   end
 end
 
--- False once we've looked at that addon's open bags and couldn't read a single slot
+-- Painting on bags works with the game's own bags and Bagnon (both show bags slot by slot).
+-- BetterBags groups items by category instead, so there Tradekeeper adds categories (Core/BagCategories.lua).
+local PAINT_OK = { Bagnon = true }
+
+-- True when painting right on your bag windows works with what draws your bags
 function BagPaintWorks()
   local name = BagAddonName()
-  return not (name and db.bagPaintBroken and db.bagPaintBroken[name])
+  if not name then return true end
+  if not PAINT_OK[name] then return false end
+  return not (db.bagPaintBroken and db.bagPaintBroken[name])
+end
+
+-- One line saying why painting on bags is or isn't available
+function BagPaintNote()
+  local name = BagAddonName()
+  if BagPaintWorks() then return name and ("Works with " .. name .. ".") or "Paint right on your bag windows." end
+  if name == "BetterBags" then return "BetterBags sorts by category, so Tradekeeper adds its own categories there (Settings)." end
+  return name .. " isn't supported yet (the game's bags, Bagnon and BetterBags are). Use the grid above."
 end
 
 ------------------------------------------------------------------------
@@ -91,6 +105,7 @@ local function Overlay(i)
   if o then return o end
   o = CreateFrame("Button", nil, UIParent)
   o.skOverlay = true -- never mistaken for a bag slot when we scan
+  o:EnableMouse(true) -- setting mouse scripts doesn't turn the mouse on here (measured: clicks fell through to Bagnon)
   o:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   o.wash = o:CreateTexture(nil, "ARTWORK"); o.wash:SetAllPoints()
   o.glow = o:CreateTexture(nil, "OVERLAY")
@@ -155,17 +170,32 @@ local function Paint(o)
   o.pin:SetShown(PinnedAt(key) ~= nil)
 end
 
+-- A shown, square button 16-80 px: the shape of a bag slot. Errors on secret values (callers pcall it).
+local function IsSlotCandidate(f)
+  if f.IsForbidden and f:IsForbidden() then return false end
+  if not (f.IsVisible and f:IsVisible() and f.IsObjectType) then return false end
+  if not (f:IsObjectType("Button") or f:IsObjectType("ItemButton")) then return false end
+  local w, h = f:GetSize()
+  return (w and h and w >= 16 and w <= 80 and math.abs(w - h) <= 4) and true or false
+end
+
 -- Every visible bag slot button, read once (the scan is the slow part; overlays follow their buttons)
 local function Scan()
   lastScan = GetTime()
   local found, seen = {}, {}
   local f = EnumerateFrames()
   while f do
-    if not rawget(f, "skOverlay") and not (f.IsForbidden and f:IsForbidden()) and f.IsVisible and f:IsVisible() and f.IsObjectType
-      and (f:IsObjectType("Button") or f:IsObjectType("ItemButton")) then
-      local w, h = f:GetSize()
-      if w and h and w >= 16 and w <= 80 and math.abs(w - h) <= 4 then
-        local bag, slot = ButtonBagSlot(f)
+    -- Some frames hand back "secret" values (Forever hides protected data that way) and testing one
+    -- errors, so each frame is checked inside pcall and any frame that can't be read is skipped.
+    local ok, yes = false, false
+    if not rawget(f, "skOverlay") then ok, yes = pcall(IsSlotCandidate, f) end
+    local bag, slot
+    if ok and yes then
+      local okBag; okBag, bag, slot = pcall(ButtonBagSlot, f)
+      if not okBag then bag, slot = nil, nil end
+    end
+    if bag then
+      do
         local place = bag and PlaceOf(bag)
         if place then
           local key = SlotKey(place, slot)
@@ -184,6 +214,9 @@ local function Scan()
   return found
 end
 
+local STRATA_ABOVE = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN",
+  FULLSCREEN = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "FULLSCREEN_DIALOG" }
+
 local function Place(list)
   byButton = {}
   for i, e in ipairs(list) do
@@ -191,7 +224,9 @@ local function Place(list)
     o.button, o.bag, o.slot, o.place = e.button, e.bag, e.slot, e.place
     o:ClearAllPoints()
     o:SetAllPoints(e.button)
-    o:SetFrameStrata(e.button:GetFrameStrata())
+    -- one strata above the button: in the same strata Bagnon's buttons stayed on top even 20 levels
+    -- below us (measured), and painting is a short modal mode anyway
+    o:SetFrameStrata(STRATA_ABOVE[e.button:GetFrameStrata()] or "DIALOG")
     o:SetFrameLevel((e.button:GetFrameLevel() or 1) + 20)
     Paint(o)
     o:Show()
@@ -204,6 +239,55 @@ end
 local function Rescan()
   if not painting then return 0 end
   return Place(Scan())
+end
+
+-- /tk paintinfo: what the bag scan found and where the overlays sit (for fixing bag addon support)
+function BagPaintInfo()
+  local list = Scan()
+  Print(("Bag paint: painting=%s, bag addon=%s, scan finds %d slot buttons, %d overlays made."):format(
+    tostring(painting), BagAddonName() or "none", #list, #overlays))
+  -- the button under the mouse: what we read from it, and which scanned entries share its slot
+  local foci = GetMouseFoci and GetMouseFoci()
+  local m = foci and foci[1]
+  if m then
+    local ok, bag, slot = pcall(ButtonBagSlot, m)
+    local okC, cand = pcall(IsSlotCandidate, m)
+    Print(("  under mouse: %s candidate=%s bag %s slot %s overlay=%s"):format(m:GetName() or "?", tostring(okC and cand),
+      tostring(ok and bag), tostring(ok and slot), byButton[m] and "yes" or "no"))
+    local o = byButton[m]
+    if o then
+      local p = o:GetParent()
+      Print(("    overlay: visible %s, mouse %s, parent %s (shown %s), %s/%d, scale %.2f vs button %.2f"):format(
+        tostring(o:IsVisible()), tostring(o:IsMouseEnabled()), p and (p:GetName() or "?") or "none", tostring(p and p:IsShown()),
+        o:GetFrameStrata(), o:GetFrameLevel(), o:GetEffectiveScale(), m:GetEffectiveScale()))
+      local function R(f)
+        local l, btm, w, h = f:GetRect()
+        return l and ("%.0f,%.0f %.0fx%.0f"):format(l, btm, w, h) or "no rect"
+      end
+      Print(("    rects: overlay %s, button %s, overlay points %d"):format(R(o), R(m), o:GetNumPoints()))
+    end
+    for _, e in ipairs(list) do
+      if ok and e.bag == bag and e.slot == slot then
+        local b = e.button
+        Print(("    scan kept %s (%s, level %d, visible %s)"):format(b:GetName() or "?", b:GetParent() and b:GetParent():GetName() or "?",
+          b:GetFrameLevel(), tostring(b:IsVisible())))
+      end
+    end
+  end
+  for i = 1, math.min(3, #list) do
+    local e = list[i]
+    local b, o = e.button, byButton[e.button]
+    Print(("  %s bag %s slot %s: button %s/%d %s, overlay %s"):format(b:GetName() or "?", e.bag, e.slot,
+      b:GetFrameStrata(), b:GetFrameLevel(), b:IsMouseEnabled() and "mouse" or "no mouse",
+      o and (o:GetFrameStrata() .. "/" .. o:GetFrameLevel() .. (o:IsShown() and " shown" or " hidden")) or "none"))
+    local function R(f)
+      local l, btm, w, h = f:GetRect()
+      local s = f:GetEffectiveScale()
+      return l and ("%d,%d %dx%d"):format(l * s, btm * s, w * s, h * s) or "no rect"
+    end
+    Print(("    on screen: button %s, overlay %s, overlay alpha %.2f, wash %s"):format(R(b), o and R(o) or "-",
+      o and o:GetEffectiveAlpha() or 0, o and o.wash and (o.wash:IsShown() and "shown" or "hidden") or "-"))
+  end
 end
 
 function ns.RefreshBagPaint()
@@ -255,7 +339,7 @@ end
 function StartBagPaint()
   if InCombatLockdown() then return Print("After combat.") end
   if not BagPaintWorks() then
-    return Print(("Painting on your bags doesn't work with %s yet. Use the grid in /tk layout instead."):format(BagAddonName() or "your bag addon"))
+    return Print(BagPaintNote())
   end
   painting = true
   if OpenAllBags then pcall(OpenAllBags) end
@@ -308,6 +392,7 @@ function StopBagPaint()
 end
 
 function ToggleBagPaint()
+  if not BagPainting() and not NeedModule("Layout") then return end
   if painting then StopBagPaint() else StartBagPaint() end
 end
 

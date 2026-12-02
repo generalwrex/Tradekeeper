@@ -117,13 +117,13 @@ end
 
 local function AddLedgerLines(tooltip, id)
   if tooltip == GameTooltip then hoverID = id end
-  local mark = db and db.sellTooltip and MarkOf and MarkOf(id)
+  local mark = db and db.sellTooltip and ModuleOn("Marks") and MarkOf and MarkOf(id)
   if mark == "sell" then
     tooltip:AddLine(IconTag(12) .. " Marked to sell", 1, 0.82, 0)
   elseif mark == "destroy" then
     tooltip:AddLine(IconTag(12) .. " Marked to destroy", 1, 0.33, 0.33)
   end
-  if not (db and db.ledgerTooltip and id) then return end
+  if not (db and db.ledgerTooltip and ModuleOn("Ledger") and id) then return end
   local rows = LedgerFor(id)
   if #rows == 0 then return end
   local total = 0

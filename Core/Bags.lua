@@ -56,8 +56,30 @@ function IsLocked(bag, slot)
   end
 end
 
+-- Items the game hadn't loaded yet when we wanted their name: asked for, and our open windows
+-- redraw once the names arrive (otherwise a list shows "item:20744" until something else refreshes it)
+local waitingNames, redrawSoon = {}, false
+local function RedrawNamed()
+  redrawSoon = false
+  for _, f in ipairs({ "RefreshBlacklist", "RefreshLedger", "RefreshMarks", "RefreshLayout", "RefreshPopout" }) do
+    if ns[f] then Safely("item names", ns[f]) end
+  end
+end
+local nameEvents = CreateFrame("Frame")
+nameEvents:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+nameEvents:SetScript("OnEvent", function(_, _, id)
+  if id and waitingNames[id] then
+    waitingNames[id] = nil
+    if not redrawSoon then redrawSoon = true; C_Timer.After(0.3, RedrawNamed) end
+  end
+end)
+
 function ItemName(id)
   local name = (C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(id)) or (GetItemInfo and GetItemInfo(id))
+  if not name and id and not waitingNames[id] then
+    waitingNames[id] = true
+    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+  end
   return name or ("item:" .. id)
 end
 

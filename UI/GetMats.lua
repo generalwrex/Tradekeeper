@@ -227,7 +227,7 @@ function UpdateMatsButton()
     -- (never themed: on the game's window it's always the game's Classic button)
   end
   local line = OpenWindowLine()
-  matsButton:SetShown((PS(line, "getMatsButton") and ProfHasRecipes(line)) and true or false)
+  matsButton:SetShown((ModuleOn("GetMats") and PS(line, "getMatsButton") and ProfHasRecipes(line)) and true or false)
   matsButton:SetEnabled(bankOpen or (gbankOpen and GuildOK()))
 end
 ns.UpdateMatsButton = UpdateMatsButton

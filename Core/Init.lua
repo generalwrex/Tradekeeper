@@ -81,18 +81,21 @@ DEFAULTS = {
   useGuildBank = true,    -- Get Mats may take from the guild bank too
   button = true,          -- show the tab on the bank window
   profTab = true,         -- show the tab on profession windows
-  guildButton = true,     -- Tradekeeper button on the guild bank
+  moduleLedger = true,    -- modules (Settings, Modules): see MODULES below
+  moduleMarks = true,
+  moduleLayout = true,
+  moduleGetMats = true,
+  moduleGuild = true,
   guildStock = true,      -- guild bank button tops stock targets up from the open tab
   guildOutgrown = true,   -- guild bank button deposits outgrown mats (per profession)
   guildAbove = true,      -- guild bank button deposits too-high mats (per profession)
   sellTooltip = true,     -- show your sell / destroy marks in tooltips
-  sellButton = true,      -- coin button in the menu: the Marked Items window
   vendorAsk = true,       -- at a vendor, open Marked Items when marked things are in your bags
+  bagCategories = true,   -- BetterBags: add "<Profession> mats", "To sell" and "To destroy" categories
   bagClickMenu = true,    -- Ctrl + Alt + right-click a bag item: Tradekeeper's item menu
   quiet = false,          -- hide the summary message
   allProfTabs = false,    -- menu shows tabs for professions you don't have too
   bankTools = false,      -- bank profession tools (Forever doesn't need them in your bags)
-  worldMenu = true,       -- /tk away from the bank opens the menu (off: the Settings window)
   showErrors = false,     -- also mention errors in chat (always saved for /tk bug)
   -- mode = "simple" | "advanced": picked in the setup (nil until then = everything shows)
   tourSeen = false,       -- the tour was shown (or skipped)
@@ -107,6 +110,25 @@ ICON = "Interface\\AddOns\\Tradekeeper\\Media\\Icon3"
 
 -- Simple mode: fewer buttons and settings (everything still works through /tk commands)
 function IsSimple() return db and db.mode == "simple" or false end
+
+-- Modules: the parts you can switch off in Settings (saved as db["module" .. key] = false).
+-- Off = its windows, buttons, tooltips and commands go away. Sorting itself is never a module.
+MODULES = {
+  { "Ledger", "Keeper's Ledger", "Your mats across characters, and their counts in item tooltips. Stock targets keep working (the menu and /tk keep)." },
+  { "Marks", "Sell and destroy marks", "Marked Items, the coin button, marks in tooltips, the window at vendors, and BetterBags' To sell / To destroy." },
+  { "Layout", "Layout", "Painting where things go in your bank and bags. Off: mats just go to free slots." },
+  { "GetMats", "Get Mats", "The Get Mats button and count on profession windows." },
+  { "Guild", "Guild bank", "The Tradekeeper tab and menu on the guild bank." },
+}
+function ModuleOn(key) return not (db and db["module" .. key] == false) end
+-- For commands and buttons: true when the module is on, otherwise says it's off and returns false
+function NeedModule(key)
+  if ModuleOn(key) then return true end
+  for _, m in ipairs(MODULES) do
+    if m[1] == key then Print(m[2] .. " is turned off (Settings, Modules).") end
+  end
+  return false
+end
 function IconTag(size) return "|T" .. ICON .. ":" .. (size or 14) .. "|t" end
 ns.IconTag = IconTag
 PREFIX = IconTag(14) .. " |cff9d7cffTradekeeper:|r "

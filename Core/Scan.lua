@@ -247,6 +247,7 @@ function Scan()
   for id in pairs(all) do shared.all[id] = true end
   for id in pairs(made) do shared.made[id] = true end
   db.profCache[line] = shared
+  if changed and RefreshBagCategories then RefreshBagCategories() end
   if changed and not db.quiet then
     local mats, useful, outgrown = 0, 0, 0
     for id in pairs(all) do

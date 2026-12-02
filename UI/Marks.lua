@@ -264,6 +264,7 @@ end
 ns.RefreshMarks = RefreshMarks
 
 function ToggleMarks()
+  if not NeedModule("Marks") then return end
   local w = marksWindow or BuildMarks()
   w:SetShown(not w:IsShown())
 end
@@ -273,7 +274,7 @@ ns.ToggleMarks = ToggleMarks
 function ns.OnMerchantMarks(open)
   local w = marksWindow
   if open then
-    if not (db.vendorAsk and (#MarkedInBags("sell") > 0 or #MarkedInBags("destroy") > 0)) then
+    if not (db.vendorAsk and ModuleOn("Marks") and (#MarkedInBags("sell") > 0 or #MarkedInBags("destroy") > 0)) then
       if w and w:IsShown() then RefreshMarks() end
       return
     end

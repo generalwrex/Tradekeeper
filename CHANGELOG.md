@@ -13,7 +13,9 @@ First public version. It started as a little "bank my dust" addon for myself and
 - The menu only shows tabs for professions your character has, secondary skills included: Cooking, First Aid, Fishing. A setting shows them all, so you can look at the others (just looking, nothing changes)
 - Get Mats on profession windows, with arrows on the count
 - Layout (/tk layout or the Layout button in the menu): paint where things go in your bank and your own bags. As many areas as you want, in any bags, each for a profession's mats, a list of items, or nothing (keeps it clear for your own stuff). Pin an item to one exact slot. Brushes for a slot, a row, a column or a whole bag
-- Paint on my bags (/tk paint): paint the layout right on your open bag windows. It tries to work with most bag addons, and if yours won't play along it says so and you use the grid instead
+- Paint on my bags (/tk paint): paint the layout right on your open bag windows. Works with the game's bags and Bagnon
+- BetterBags sorts by category, so there Tradekeeper adds its own: a category per profession ("Tailoring mats") plus "To sell" and "To destroy" (setting)
+- The Layout window picks bags from a bag bar with each bag's own icon, and the brushes are little pictures of what they paint
 - Layout options: rearrange what's already there on every sort, what happens when an area is full, Tidy now (works on your bags away from the bank too), copy a layout from another character
 - Keeper's Ledger: stock targets, your mats across characters, fuzzy search
 - Tradekeeper tabs on the bank, profession windows and guild bank
@@ -23,5 +25,6 @@ First public version. It started as a little "bank my dust" addon for myself and
 - Camp objects (Mana Well, Camp Tent, Fish Bowl and the rest, every tier) and campfire kits are never moved
 - Setting: Bank profession tools (Forever doesn't need them in your bags), off by default
 - Mark items to sell or to destroy (two lists, click-to-mark mode that works with bag addons, Ctrl + Alt + right-click, key bindings). /tk marks shows both lists. At a vendor it offers to sell the one and destroy the other, only when you click (setting)
+- Modules in Settings: switch off the Ledger, sell and destroy marks, Layout, Get Mats or the guild bank if you don't use them, and everything they add goes away
 - Classic and Modern themes, blacklist, /tk bug
 - Tells you when a newer Tradekeeper is out. The only thing it ever sends other players is its version number

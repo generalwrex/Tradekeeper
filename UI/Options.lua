@@ -25,7 +25,7 @@ function BuildOptions()
   if window.SetTitle then window:SetTitle("Tradekeeper Settings") end
   if window.SetPortraitToAsset then window:SetPortraitToAsset(ICON)
   elseif window.SetPortraitTextureRaw then window:SetPortraitTextureRaw(ICON) end
-  window:SetSize(440, 740)
+  window:SetSize(440, 794)
   window:SetPoint("CENTER")
   TopWindow(window)
   window:SetMovable(true)
@@ -65,16 +65,14 @@ function BuildOptions()
   local opts = {
     { "button", "Tab on the bank window", "The Tradekeeper tab beside the bank. Off: /tk at the bank still works." },
     { "profTab", "Tab on profession windows", "The Tradekeeper tab beside profession windows, and the menu next to them." },
-    { "guildButton", "Tab on the guild bank", "The Tradekeeper tab beside the guild bank (deposit, restock, Get Mats from it)." },
     { "sellTooltip", "Sell / destroy marks in tooltips", "Item tooltips say when you marked something to sell or to destroy." },
-    { "sellButton", "Coin button in the menu", "The coin button in the menu opens Marked Items." },
     { "vendorAsk", "Open Marked Items at vendors", "At a vendor, when marked things are in your bags, Marked Items opens beside it. Nothing happens until you click." },
+    { "bagCategories", "BetterBags categories", "With BetterBags: your mats get a category per profession (\"Tailoring mats\"), and marked items go in \"To sell\" and \"To destroy\". Does nothing without BetterBags." },
     { "bagClickMenu", "Ctrl + Alt + right-click item menu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu (mark, blacklist, stock target, bank area).", advanced = true },
     { "showErrors", "Errors in chat", "Also mention errors in chat. They're always saved for /tk bug.", advanced = true },
     { "matchBankBg", "Menu uses the bank's background", "Off: a plain dark background.", advanced = true },
     { "allProfTabs", "Tabs for professions you don't have", "Show every profession's tab. Ones you don't have are just for looking.", advanced = true },
     { "bankTools", "Bank profession tools", "Forever doesn't need tools in your bags, so they can go to the bank. Camp objects always stay.", advanced = true },
-    { "worldMenu", "/tk away from the bank opens the menu", "Off: /tk away from the bank opens this window instead.", advanced = true },
     { "ledgerTooltip", "Character counts in tooltips", "Item tooltips list how many each of your characters has (bags and bank)." },
   }
   local prev = sub
@@ -85,14 +83,13 @@ function BuildOptions()
     local cb
     cb = ToggleRow(panel, key, label, tip, function()
       if key == "button" then UpdateButton() end
-      if key == "sellButton" and ns.RefreshPopout then Safely("menu", ns.RefreshPopout) end
-      if key == "guildButton" and ns.UpdateGuildButton then Safely("guild button", ns.UpdateGuildButton) end
       if key == "profTab" and ns.UpdateProfButton then
         if not db.profTab and MenuShownOn and ProfessionsFrame and MenuShownOn(ProfessionsFrame) then popout:Hide() end
         Safely("profession tab", ns.UpdateProfButton)
       end
       if key == "matchBankBg" and ns.ApplyBackground then ns.ApplyBackground() end
       if key == "allProfTabs" and ns.RefreshPopout then Safely("menu", ns.RefreshPopout) end
+      if key == "bagCategories" and RefreshBagCategories then RefreshBagCategories() end
     end)
     cb:SetWidth(ROW_W)
     cb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == sub and -12 or -2)
@@ -100,8 +97,43 @@ function BuildOptions()
     prev = cb
   end
 
+  -- Modules: switch off whole parts you don't use (two columns)
+  local modTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+  modTitle:SetText("Modules")
+  local modRows = {}
+  local function ModuleChanged()
+    UpdateButton()
+    if ns.RefreshPopout then Safely("menu", ns.RefreshPopout) end
+    if ns.UpdateGuildButton then Safely("guild button", ns.UpdateGuildButton) end
+    if UpdateMatsButton then Safely("get mats", UpdateMatsButton) end
+    if RefreshBagCategories then RefreshBagCategories() end
+    -- a window whose module was just switched off closes
+    for name, key in pairs({ TradekeeperLedger = "Ledger", TradekeeperMarks = "Marks", TradekeeperLayout = "Layout" }) do
+      if _G[name] and not ModuleOn(key) then _G[name]:Hide() end
+    end
+    if not ModuleOn("Layout") and BagPainting and BagPainting() then StopBagPaint() end
+  end
+  for i, m in ipairs(MODULES) do
+    local row = ToggleRow(panel, "module" .. m[1], m[2], m[3], ModuleChanged)
+    row:SetWidth(ROW_W / 2 - 2)
+    row.col = (i - 1) % 2
+    modRows[#modRows + 1] = row
+  end
+  local function PlaceModules(after)
+    modTitle:ClearAllPoints()
+    modTitle:SetPoint("TOPLEFT", after, "BOTTOMLEFT", 2, -12)
+    for i, row in ipairs(modRows) do
+      row:ClearAllPoints()
+      local line = math.floor((i - 1) / 2)
+      row:SetPoint("TOPLEFT", modTitle, "BOTTOMLEFT", -2 + row.col * (ROW_W / 2 + 2), -6 - line * (ROW_H + 2))
+      row:Refresh()
+    end
+  end
+  local modLast = modRows[#modRows - (#modRows % 2 == 0 and 1 or 0)] -- a row on the last line, left column
+  PlaceModules(prev)
+
   -- Simple hides the advanced ones (the rest close up)
-  local lastBox = prev
+  local lastBox = modLast
   local function LayoutBoxes()
     local p = sub
     local hidden = 0
@@ -109,7 +141,7 @@ function BuildOptions()
       if b.advanced and IsSimple() then hidden = hidden + 1 end
     end
     -- the window closes up too (no empty gap at the bottom in Simple)
-    window:SetHeight(740 - hidden * (ROW_H + 2))
+    window:SetHeight(794 - hidden * (ROW_H + 2))
     for _, b in ipairs(boxes) do
       local show = not (b.advanced and IsSimple())
       b.cb:SetShown(show)
@@ -120,6 +152,7 @@ function BuildOptions()
         p = b.cb
       end
     end
+    PlaceModules(p)
   end
   panel:HookScript("OnShow", function() Safely("settings", LayoutBoxes) end)
 

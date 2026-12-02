@@ -153,7 +153,14 @@ end
 
 function RefreshPopout()
   if not popout or not popout:IsShown() then return end
-  if popout.sellBtn then popout.sellBtn:SetShown(db.sellButton and true or false) end
+  -- module buttons: the coin (Marks) and the book (Ledger); the coin moves over when the book is hidden
+  if popout.ledgerBtn then popout.ledgerBtn:SetShown(ModuleOn("Ledger")) end
+  if popout.sellBtn then
+    popout.sellBtn:SetShown(ModuleOn("Marks"))
+    popout.sellBtn:ClearAllPoints()
+    popout.sellBtn:SetPoint("RIGHT", ModuleOn("Ledger") and popout.ledgerBtn or popout.aboutBtn, "LEFT", -4, 0)
+  end
+  if popout.layoutBtn then popout.layoutBtn:SetShown(ModuleOn("Layout")) end
   local guildMode = MenuOnGuild()
   for _, f in ipairs(popout.normalFrames or {}) do f:SetShown(not guildMode) end
   for _, f in ipairs(popout.guildFrames or {}) do f:SetShown(guildMode) end
@@ -422,8 +429,8 @@ function BuildPopout(parent)
   end
 
   -- Summary under the title, with small icon buttons on the right
-  local summary = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  summary:SetPoint("TOP", 0, -32)
+  local summary = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  summary:SetJustifyH("CENTER")
   p.summary = summary
   local gear = IconButton(p, 20, "Interface\\Icons\\INV_Misc_Gear_01", function() OpenOptions() end, function(t)
     t:AddLine("Settings")
@@ -435,6 +442,7 @@ function BuildPopout(parent)
     t:AddLine("About Tradekeeper")
   end, true)
   aboutBtn:SetPoint("RIGHT", gear, "LEFT", -4, 0)
+  p.aboutBtn = aboutBtn
   local ledgerBtn = IconButton(p, 20, "Interface\\Icons\\INV_Misc_Book_09", function() ToggleLedger() end, function(t)
     t:AddLine("Keeper's Ledger")
     t:AddLine("Stock targets, and your mats across all your characters.", 1, 1, 1, true)
@@ -447,6 +455,9 @@ function BuildPopout(parent)
   end, true)
   sellBtn:SetPoint("RIGHT", ledgerBtn, "LEFT", -4, 0)
   p.sellBtn = sellBtn
+  -- The summary sits between the portrait and the icon buttons, never under them
+  summary:SetPoint("LEFT", p, "TOPLEFT", 64, -40)
+  summary:SetPoint("RIGHT", sellBtn, "LEFT", -6, 0)
 
   -- Skill bar
   local x0 = 20

@@ -13,6 +13,26 @@ local LEFT_W = 196
 local GRID_X, GRID_Y, GRID_W, GRID_H = 228, -132, 392, 222
 local ZONE_ROWS = 9
 local CELL_MAX = 37 -- a real bag slot
+local PLACE_ICON, BRUSH_ICON = 22, 22
+
+-- The picture for a bag in the bag bar: the bag item itself when we can see it, like the game's bag bar
+local BACKPACK_ICON = "Interface\\Buttons\\Button-Backpack-Up"
+local BANK_ICON = "Interface\\Icons\\INV_Box_01"
+local BAG_ICON = "Interface\\Icons\\INV_Misc_Bag_08"
+local function PlaceIcon(place)
+  if place == 1 then return BANK_ICON end
+  local bag = BagOfPlace(place)
+  if bag == 0 then return BACKPACK_ICON end
+  local tex
+  if bag and C_Container and C_Container.ContainerIDToInventoryID and GetInventoryItemTexture then
+    local ok, inv = pcall(C_Container.ContainerIDToInventoryID, bag)
+    if ok and inv then
+      local ok2, t = pcall(GetInventoryItemTexture, "player", inv)
+      if ok2 then tex = t end
+    end
+  end
+  return tex or BAG_ICON
+end
 
 local layoutWindow
 local selectedTab, selectedZone, brush = "b0", nil, "slot"
@@ -456,24 +476,44 @@ local function BuildLayout()
   end)
   w.itemsButton:SetPoint("TOPLEFT", 16, y0 - 82)
 
-  -- Right: your bags (one row) and the bank's (the row under it)
+  -- Right: your bags and the bank's, as a bag bar (each bag's own icon, like the game's bag bar)
   w.tabButtons = {}
   local function PlaceButton(place)
     local b = w.tabButtons[tostring(place)]
     if b then return b end
-    b = SmallButton(w, PlaceShort(place), 40, function()
+    b = IconButton(w, PLACE_ICON, PlaceIcon(place), function()
       selectedTab = place
       RefreshLayout()
     end, function(t)
       t:AddLine(PlaceName(place))
       t:AddLine(IsBankPlace(place) and "In your bank." or "One of your own bags: withdrawals and Tidy follow what you paint here.", 1, 1, 1, true)
-    end, 20)
+      local n = 0
+      for key in pairs(Layout().slots) do if key:match("^(.-):") == tostring(place) then n = n + 1 end end
+      t:AddLine(n > 0 and (n .. " painted slots") or "Nothing painted yet", 0.6, 0.6, 0.6)
+    end)
+    -- selected: the game's gold action-button glow
+    b.sel = b:CreateTexture(nil, "OVERLAY")
+    b.sel:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+    b.sel:SetBlendMode("ADD")
+    b.sel:SetVertexColor(1, 0.82, 0)
+    b.sel:SetPoint("CENTER")
+    b.sel:SetSize(PLACE_ICON * 1.8, PLACE_ICON * 1.8)
+    b.sel:Hide()
+    -- a dot for each area painted in this bag
+    b.dots = {}
+    for i = 1, 4 do
+      local d = b:CreateTexture(nil, "OVERLAY", nil, 2)
+      d:SetSize(4, 4)
+      d:SetPoint("BOTTOMLEFT", 3 + (i - 1) * 5, 3)
+      d:Hide()
+      b.dots[i] = d
+    end
     w.tabButtons[tostring(place)] = b
     return b
   end
   w.PlaceButton = PlaceButton
   w.bagsLabel = w:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  w.bagsLabel:SetPoint("TOPLEFT", GRID_X, -66)
+  w.bagsLabel:SetPoint("TOPLEFT", GRID_X, -64)
   w.bagsLabel:SetText("Bags")
   w.bankLabel = w:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   w.bankLabel:SetPoint("TOPLEFT", GRID_X, -88)
@@ -484,23 +524,50 @@ local function BuildLayout()
   brushLabel:SetPoint("TOPLEFT", GRID_X, -112)
   brushLabel:SetText("Brush:")
   w.brushes = {}
+  -- each brush is a little picture of what it paints: squares for slot / row / column / whole bag, a dot for pin
   local brushes = {
-    { "slot", "Slot", "Paint one slot at a time. Hold the button and drag to paint a lot." },
-    { "row", "Row", "Paint a whole row." },
-    { "column", "Column", "Paint a whole column." },
-    { "bag", "Bag", "Paint the whole bag in one click." },
-    { "pin", "Pin", "Pin an item to a slot: click a slot that has the item in it, or drop an item on a slot. It always goes back there. Click again (or right-click) to unpin." },
+    { "slot", "Slot", "Paint one slot at a time. Hold the button and drag to paint a lot.", { { 0, 0, 8 } } },
+    { "row", "Row", "Paint a whole row.", { { -6, 0, 5 }, { 0, 0, 5 }, { 6, 0, 5 } } },
+    { "column", "Column", "Paint a whole column.", { { 0, 6, 5 }, { 0, 0, 5 }, { 0, -6, 5 } } },
+    { "bag", "Bag", "Paint the whole bag in one click.", { { -5, 5, 4 }, { 0, 5, 4 }, { 5, 5, 4 }, { -5, 0, 4 }, { 0, 0, 4 },
+      { 5, 0, 4 }, { -5, -5, 4 }, { 0, -5, 4 }, { 5, -5, 4 } } },
+    { "pin", "Pin", "Pin an item to a slot: click a slot that has the item in it, or drop an item on a slot. It always goes back there. Click again (or right-click) to unpin.", "pin" },
   }
   local prevB
   for _, b in ipairs(brushes) do
-    local btn = SmallButton(w, b[2], 58, function()
+    local btn = IconButton(w, BRUSH_ICON, nil, function()
       brush = b[1]
       RefreshLayout()
     end, function(t)
-      t:AddLine(b[2])
+      t:AddLine(b[2] .. " brush")
       t:AddLine(b[3], 1, 1, 1, true)
-    end, 20)
-    if prevB then btn:SetPoint("LEFT", prevB, "RIGHT", 2, 0) else btn:SetPoint("LEFT", brushLabel, "RIGHT", 6, 0) end
+    end)
+    btn.glyph = {}
+    btn.icon:SetColorTexture(0.06, 0.06, 0.08, 1) -- no picture: a dark slot for the glyph (an empty texture draws white)
+    if b[4] == "pin" then
+      local d = btn:CreateTexture(nil, "OVERLAY")
+      d:SetTexture("Interface\\COMMON\\Indicator-Yellow")
+      d:SetSize(14, 14)
+      d:SetPoint("CENTER")
+      btn.glyph[1] = d
+      btn.pin = true
+    else
+      for _, s in ipairs(b[4]) do
+        local sq = btn:CreateTexture(nil, "OVERLAY")
+        sq:SetColorTexture(1, 1, 1, 1)
+        sq:SetSize(s[3], s[3])
+        sq:SetPoint("CENTER", s[1], s[2])
+        btn.glyph[#btn.glyph + 1] = sq
+      end
+    end
+    btn.sel = btn:CreateTexture(nil, "OVERLAY", nil, -1)
+    btn.sel:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+    btn.sel:SetBlendMode("ADD")
+    btn.sel:SetVertexColor(1, 0.82, 0)
+    btn.sel:SetPoint("CENTER")
+    btn.sel:SetSize(BRUSH_ICON * 1.8, BRUSH_ICON * 1.8)
+    btn.sel:Hide()
+    if prevB then btn:SetPoint("LEFT", prevB, "RIGHT", 4, 0) else btn:SetPoint("LEFT", brushLabel, "RIGHT", 6, 0) end
     btn.key, btn.label = b[1], b[2]
     w.brushes[#w.brushes + 1] = btn
     prevB = btn
@@ -556,9 +623,9 @@ local function BuildLayout()
   -- Paint right on your own bag windows (whatever bag addon draws them)
   w.onBags = SmallButton(w, "Paint on my bags", 130, function() ToggleBagPaint() end, function(t)
     t:AddLine("Paint on my bags")
-    t:AddLine("Opens your bags (and the bank's, when it's open) and lets you paint right on them with the area picked here. Works with the game's bags and most bag addons.", 1, 1, 1, true)
-    local name, ok = BagAddonName(), BagPaintWorks()
-    if name then t:AddLine(ok and ("Your bag addon: " .. name) or ("Doesn't work with " .. name .. " yet: use the grid here."), ok and 0.25 or 1, ok and 1 or 0.4, 0.25, true) end
+    t:AddLine("Opens your bags (and the bank's, when it's open) and lets you paint right on them with the area picked here. Works with the game's bags and Bagnon.", 1, 1, 1, true)
+    local ok = BagPaintWorks()
+    t:AddLine(BagPaintNote(), ok and 0.25 or 1, ok and 1 or 0.4, 0.25, true)
   end, 20)
   w.onBags:SetPoint("TOPLEFT", GRID_X, GRID_Y - GRID_H - 32)
   w.onBagsNote = w:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -725,19 +792,39 @@ function RefreshLayout()
   for _, t in ipairs(bank) do known[t] = true end
   if not known[selectedTab] then selectedTab = bags[1] or bank[1] or 1 end
   for _, b in pairs(w.tabButtons) do b:Hide() end
+  -- which areas are painted in each bag (for the dots)
+  local zonesIn = {}
+  for key, zid in pairs(Layout().slots) do
+    local p = key:match("^(.-):")
+    zonesIn[p] = zonesIn[p] or {}
+    zonesIn[p][zid] = true
+  end
   for row, list in ipairs({ bags, bank }) do
     for n, t in ipairs(list) do
       local b = w.PlaceButton(t)
       b:ClearAllPoints()
-      b:SetPoint("TOPLEFT", w, "TOPLEFT", GRID_X + 32 + (n - 1) * 41, -62 - (row - 1) * 22)
+      b:SetPoint("TOPLEFT", w, "TOPLEFT", GRID_X + 36 + (n - 1) * (PLACE_ICON + 4), -58 - (row - 1) * (PLACE_ICON + 2))
       b:Show()
-      if t == selectedTab then b:LockHighlight() else b:UnlockHighlight() end
-      b:SetText((t == selectedTab and "|cffffffff" or "") .. PlaceShort(t) .. (t == selectedTab and "|r" or ""))
+      b.icon:SetTexture(PlaceIcon(t))
+      b.sel:SetShown(t == selectedTab)
+      local i = 0
+      for zid in pairs(zonesIn[tostring(t)] or {}) do
+        local z = ZoneByID(zid)
+        if z and i < #b.dots then
+          i = i + 1
+          b.dots[i]:SetColorTexture(ZoneColor(z)); b.dots[i]:Show()
+        end
+      end
+      for k = i + 1, #b.dots do b.dots[k]:Hide() end
     end
   end
   for _, b in ipairs(w.brushes) do
-    if brush == b.key then b:LockHighlight() else b:UnlockHighlight() end
-    b:SetText((brush == b.key and "|cffffffff" or "") .. b.label .. (brush == b.key and "|r" or ""))
+    local on = brush == b.key
+    b.sel:SetShown(on)
+    for _, g in ipairs(b.glyph) do
+      if b.pin then g:SetDesaturated(not on); g:SetAlpha(on and 1 or 0.7)
+      else g:SetColorTexture(on and 1 or 0.75, on and 0.82 or 0.75, on and 0 or 0.75, 1) end
+    end
   end
 
   -- the grid
@@ -785,15 +872,14 @@ function RefreshLayout()
     local name, ok = BagAddonName(), BagPaintWorks()
     w.onBags:SetText(BagPainting() and "Stop painting" or "Paint on my bags")
     w.onBags:SetEnabled(ok and true or false)
-    w.onBagsNote:SetText(BagPainting() and "|cff40ff40Painting on your bags. Esc stops.|r"
-      or (name and (ok and ("Works with " .. name .. ".") or ("Doesn't work with " .. name .. ": use the grid above.")))
-      or "Paint right on your bag windows.")
+    w.onBagsNote:SetText(BagPainting() and "|cff40ff40Painting on your bags. Esc stops.|r" or BagPaintNote())
   end
   if ns.RefreshBagPaint then Safely("bag paint", ns.RefreshBagPaint) end
 end
 ns.RefreshLayout = RefreshLayout
 
 function ToggleLayout()
+  if not NeedModule("Layout") then return end
   local w = layoutWindow or BuildLayout()
   w:SetShown(not w:IsShown())
 end
