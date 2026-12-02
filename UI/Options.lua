@@ -25,7 +25,7 @@ function BuildOptions()
   if window.SetTitle then window:SetTitle("Tradekeeper Settings") end
   if window.SetPortraitToAsset then window:SetPortraitToAsset(ICON)
   elseif window.SetPortraitTextureRaw then window:SetPortraitTextureRaw(ICON) end
-  window:SetSize(440, 814)
+  window:SetSize(440, 774)
   window:SetPoint("CENTER")
   TopWindow(window)
   window:SetMovable(true)
@@ -66,8 +66,6 @@ function BuildOptions()
     { "button", "Tab on the bank window", "The Tradekeeper tab beside the bank. Off: /tk at the bank still works." },
     { "profTab", "Tab on profession windows", "The Tradekeeper tab beside profession windows, and the menu next to them." },
     { "vendorAsk", "Vendor list at vendors", "At a vendor, when your To vendor / To destroy areas have something in them, the vendor list opens beside it. Nothing happens until you click." },
-    { "tidyAfterCleanup", "Clean Up Bags runs Tidy", "After the game's Clean Up Bags (or the bank's), Tidy puts your painted areas and pinned items back. Only with your layout on." },
-    { "layoutPaintBags", "Layout paints on your bags", "Opening Layout starts painting right on your open bags (the game's bags or Bagnon). Off: use the Paint on my bags button.", advanced = true },
     { "bagCategories", "BetterBags categories", "With BetterBags: your mats get a category per profession (\"Tailoring mats\"). Does nothing without BetterBags." },
     { "bagClickMenu", "Ctrl + Alt + right-click item menu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu (mark, blacklist, stock target, bank area).", advanced = true },
     { "showErrors", "Errors in chat", "Also mention errors in chat. They're always saved for /tk bug.", advanced = true },
@@ -142,7 +140,7 @@ function BuildOptions()
       if b.advanced and IsSimple() then hidden = hidden + 1 end
     end
     -- the window closes up too (no empty gap at the bottom in Simple)
-    window:SetHeight(814 - hidden * (ROW_H + 2))
+    window:SetHeight(774 - hidden * (ROW_H + 2))
     for _, b in ipairs(boxes) do
       local show = not (b.advanced and IsSimple())
       b.cb:SetShown(show)

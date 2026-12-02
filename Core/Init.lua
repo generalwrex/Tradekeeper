@@ -91,8 +91,6 @@ DEFAULTS = {
   guildAbove = true,      -- guild bank button deposits too-high mats (per profession)
   sellTooltip = true,     -- show your sell / destroy marks in tooltips
   vendorAsk = true,       -- at a vendor, open the vendor list when your vendor areas have something
-  tidyAfterCleanup = true, -- the game's Clean Up Bags is followed by Tidy (painted areas, pins)
-  layoutPaintBags = true, -- opening Layout starts painting right on your bags (game bags, Bagnon)
   bagCategories = true,   -- BetterBags: add "<Profession> mats", "To sell" and "To destroy" categories
   bagClickMenu = true,    -- Ctrl + Alt + right-click a bag item: Tradekeeper's item menu
   quiet = false,          -- hide the summary message
@@ -117,8 +115,6 @@ function IsSimple() return db and db.mode == "simple" or false end
 -- Off = its windows, buttons, tooltips and commands go away. Sorting itself is never a module.
 MODULES = {
   { "Ledger", "Keeper's Ledger", "Your mats across characters, and their counts in item tooltips. Stock targets keep working (the menu and /tk keep)." },
-  { "Marks", "Vendor areas", "To vendor and To destroy areas, and the vendor list that opens at vendors (sell or destroy what's in them, you confirm first)." },
-  { "Layout", "Paint my bags", "Painting where things go in your bags and bank (areas, pins, Tidy). Off: things just go to free slots." },
   { "GetMats", "Get Mats", "The Get Mats button and count on profession windows." },
   { "Guild", "Guild bank", "The Tradekeeper tab and menu on the guild bank." },
 }

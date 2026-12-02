@@ -2,6 +2,9 @@
 # Read the LICENSE file before using any of this code.
 package-as: Tradekeeper
 
+required-dependencies:
+  - bagpainter
+
 manual-changelog:
   filename: CHANGELOG.md
   markup-type: markdown

@@ -1,20 +1,8 @@
 <!-- Tradekeeper by generalwrex. Created 2026-11-28. -->
 <!-- Read the LICENSE file before using any of this code. -->
 <Bindings>
-  <Binding name="TRADEKEEPER_MARKS" header="TRADEKEEPER" category="ADDONS">
-    TradekeeperToggleMarks()
-  </Binding>
-  <Binding name="TRADEKEEPER_ITEMMENU" category="ADDONS">
+  <Binding name="TRADEKEEPER_ITEMMENU" header="TRADEKEEPER" category="ADDONS">
     TradekeeperMenuHovered()
-  </Binding>
-  <Binding name="TRADEKEEPER_PAINT" category="ADDONS">
-    TradekeeperTogglePaint()
-  </Binding>
-  <Binding name="TRADEKEEPER_LAYOUT" category="ADDONS">
-    TradekeeperToggleLayout()
-  </Binding>
-  <Binding name="TRADEKEEPER_TIDY" category="ADDONS">
-    TradekeeperTidy()
   </Binding>
   <Binding name="TRADEKEEPER_MENU" category="ADDONS">
     TradekeeperToggleMenu()

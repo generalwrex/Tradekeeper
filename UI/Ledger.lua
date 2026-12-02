@@ -455,7 +455,6 @@ end
 -- Key binding (Key Bindings > AddOns > Tradekeeper): hover any item, press the key.
 -- Works with any bag addon, since it only reads the tooltip.
 _G.BINDING_HEADER_TRADEKEEPER = "Tradekeeper"
-_G.BINDING_NAME_TRADEKEEPER_MARKS = "Open the vendor list"
 _G.BINDING_NAME_TRADEKEEPER_ITEMMENU = "Tradekeeper menu for hovered item"
 _G.TradekeeperMarkHovered = function()
   Safely("marks", function()
@@ -469,7 +468,13 @@ _G.TradekeeperMarkHoveredDestroy = function()
     if id then ToggleDestroy(id) else Print("Hover an item first.") end
   end)
 end
-_G.TradekeeperToggleMarks = function() Safely("marks", ToggleMarks) end
+-- (the vendor list's key binding is Bag Painter's now)
+_G.BINDING_NAME_TRADEKEEPER_MENU = "Open the Tradekeeper menu"
+_G.BINDING_NAME_TRADEKEEPER_LEDGER = "Open Keeper's Ledger"
+_G.TradekeeperToggleMenu = function()
+  Safely("menu", function() if bankOpen then ShowMenuBeside(BankFrame) else ToggleMenuInWorld() end end)
+end
+_G.TradekeeperToggleLedger = function() Safely("ledger", ToggleLedger) end
 _G.TradekeeperMenuHovered = function()
   Safely("item menu", function()
     local id = HoveredItem()

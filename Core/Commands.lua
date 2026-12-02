@@ -109,8 +109,6 @@ SlashCmdList.TRADEKEEPER = function(msg)
     StartTour()
   elseif cmd == "tabinfo" then
     ProfTabInfo()
-  elseif cmd == "paintinfo" then
-    BagPaintInfo()
   elseif cmd == "about" then
     ToggleAbout()
     print(IconTag(14) .. " Tradekeeper " .. VERSION .. " by " .. AUTHOR)
@@ -120,7 +118,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     table.sort(names)
     local parts = {}
     for _, path in ipairs(names) do parts[#parts + 1] = path .. "=" .. ns.stamps[path] end
-    print("Files loaded (" .. #names .. "/43): " .. table.concat(parts, ", "))
+    print("Files loaded (" .. #names .. "/39): " .. table.concat(parts, ", "))
   elseif cmd == "open" then
     OpenProfession()
   elseif cmd == "theme" then

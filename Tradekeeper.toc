@@ -12,6 +12,7 @@
 ## IconTexture: Interface\AddOns\Tradekeeper\Media\Icon3
 ## SavedVariables: TradekeeperDB
 ## SavedVariablesPerCharacter: TradekeeperCharDB
+## Dependencies: Bagpainter
 
 Libs\MortarStack\MortarStack.xml
 Core\Init.lua
@@ -34,10 +35,9 @@ Core\Bags.lua
 Core\Scan.lua
 Core\Rules.lua
 Core\Ledger.lua
+Core\Bagpainter.lua
 Core\Mover.lua
 Core\GuildBank.lua
-Core\Layout.lua
-Core\Marks.lua
 Core\BagCategories.lua
 UI\Widgets.lua
 UI\BankTab.lua
@@ -45,9 +45,6 @@ UI\Menu.lua
 UI\Ledger.lua
 UI\Options.lua
 UI\GetMats.lua
-UI\Layout.lua
-UI\BagPaint.lua
-UI\Marks.lua
 UI\Guild.lua
 UI\ProfPanel.lua
 UI\Bug.lua
