@@ -98,10 +98,20 @@ local Apply
 -- For painting right on your bag windows (UI/BagPaint.lua): the area and brush picked here.
 -- Row and Column mean nothing on someone else's bag window, so there they paint one slot.
 function LayoutSelection() return selectedZone, brush end
+-- Paint or Delete: what clicking a slot does on your bags (the brush is the shape)
+local paintMode = "paint"
+function LayoutMode() return paintMode end
+function SetLayoutMode(m)
+  paintMode = m == "delete" and "delete" or "paint"
+  if ns.RefreshBagPaint then Safely("bag paint", ns.RefreshBagPaint) end
+end
 -- the painting panel on screen picks the area / brush too (nil leaves that one as it is)
 function SetLayoutSelection(zoneID, newBrush)
   if zoneID ~= nil then selectedZone = zoneID end
-  if newBrush then brush = newBrush end
+  if newBrush then
+    brush = newBrush
+    if brush == "move" and BagPaintSnapMove then BagPaintSnapMove() end
+  end
   if layoutWindow and layoutWindow:IsShown() then RefreshLayout() end
   if ns.RefreshBagPaint then Safely("bag paint", ns.RefreshBagPaint) end
 end
@@ -113,6 +123,14 @@ function LayoutApplyOnBag(place, slot, how)
 end
 
 function Apply(tab, slot, how)
+  -- Move is for your real bags (in the grid it paints a slot); Eraser clears slot by slot
+  if brush == "move" or brush == "erase" then
+    local was = brush
+    brush = "slot"
+    Apply(tab, slot, was == "erase" and "erase" or how)
+    brush = was
+    return
+  end
   if brush == "pin" then
     local key = SlotKey(tab, slot)
     if how == "erase" then

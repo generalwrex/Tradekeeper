@@ -135,6 +135,8 @@ AREA_KINDS = {
   { "recipes", "Recipes", function(id) return ItemClass(id) == 9 end },
   { "keys", "Keys", function(id) return ItemClass(id) == 13 end },
   { "junk", "Gray junk", function(id) return Quality(id) == 0 end },
+  { "vendor", "To vendor (marked to sell + gray junk)", function(id) return MarkOf(id) == "sell" or Quality(id) == 0 end, module = "Marks" },
+  { "destroy", "Marked to destroy", function(id) return MarkOf(id) == "destroy" end, module = "Marks" },
 }
 local kindByKey = {}
 for _, k in ipairs(AREA_KINDS) do kindByKey[k[1]] = k end
@@ -143,7 +145,8 @@ function AreaKind(key) return kindByKey[key] end
 function AreaKindsAvailable()
   local out = {}
   for _, k in ipairs(AREA_KINDS) do
-    if not k.needs or (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(k.needs)) then out[#out + 1] = k end
+    local addonOK = not k.needs or (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(k.needs))
+    if addonOK and (not k.module or ModuleOn(k.module)) then out[#out + 1] = k end
   end
   return out
 end

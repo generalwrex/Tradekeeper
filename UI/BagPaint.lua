@@ -95,6 +95,57 @@ function BagPainting() return painting end
 -- the overlay sitting on a bag button (tools and tests)
 function BagPaintOverlayFor(button) return byButton[button] end
 
+local heldFrom -- the overlay a right-button press started on (menu on release, clear on drag)
+
+-- Right-click menu for a slot while painting
+function SlotMenu(o)
+  if not (o and o.place) then return end
+  local key = SlotKey(o.place, o.slot)
+  local l = Layout()
+  local z = l.slots[key] and ZoneByID(l.slots[key])
+  local id = GetItemIDAt(o.bag, o.slot)
+  local pinned = PinnedAt(key)
+  if not (MenuUtil and MenuUtil.CreateContextMenu) then return end -- right-click never changes a slot by itself
+  MenuUtil.CreateContextMenu(o, function(_, root)
+    root:CreateTitle(PlaceName(o.place) .. ", slot " .. o.slot)
+    if #l.zones > 0 then
+      local paint = root:CreateButton("Paint as")
+      for _, zone in ipairs(l.zones) do
+        paint:CreateRadio(ZoneLabel(zone), function() return z and z.id == zone.id end, function()
+          Safely("bag paint", function()
+            l.slots[key] = zone.id
+            if ns.RefreshLayout then ns.RefreshLayout() end
+            ns.RefreshBagPaint()
+          end)
+        end)
+      end
+    end
+    if z then
+      root:CreateButton("Clear this slot", function() Safely("bag paint", LayoutApplyOnBag, o.place, o.slot, "erase"); ns.RefreshBagPaint() end)
+    end
+    if pinned then
+      root:CreateButton("Unpin " .. ItemName(pinned), function()
+        Safely("bag paint", function() UnpinSlot(key); ns.RefreshBagPaint() end)
+      end)
+    end
+    if id and pinned ~= id then
+      root:CreateButton("Pin " .. ItemName(id) .. " here", function()
+        Safely("bag paint", function() PinItem(id, o.place, o.slot); ns.RefreshBagPaint() end)
+      end)
+    end
+    if id and z then
+      local out = z.exclude and z.exclude[id]
+      root:CreateButton((out and "Allow " or "Keep ") .. ItemName(id) .. (out and " in " or " out of ") .. ZoneLabel(z), function()
+        Safely("bag paint", function()
+          z.exclude = z.exclude or {}
+          z.exclude[id] = (not out) or nil
+          if not out and z.items then z.items[id] = nil end
+        end)
+      end)
+    end
+  end)
+end
+
 local function Overlay(i)
   local o = overlays[i]
   if o then return o end
@@ -121,19 +172,24 @@ local function Overlay(i)
     if pinned then GameTooltip:AddLine("Pinned: " .. ItemName(pinned), 1, 0.82, 0) end
     local id = GetItemIDAt(self.bag, self.slot)
     if id then GameTooltip:AddLine("Now: " .. ItemName(id), 0.6, 0.6, 0.6) end
-    GameTooltip:AddLine("Left: paint   Right: clear   Esc: stop", 0.6, 0.6, 0.6)
+    GameTooltip:AddLine("Left: use the brush (drag for more)   Right: options   Esc: stop", 0.6, 0.6, 0.6)
     GameTooltip:Show()
   end
+  -- Left: the brush (Eraser clears; drag for more). Right: a menu of options for the slot.
   o:SetScript("OnMouseDown", function(self, mouse)
     Safely("bag paint", function()
-      held = mouse == "RightButton" and "erase" or "paint"
+      if mouse == "RightButton" then return end
+      held = (LayoutMode() == "delete") and "erase" or "paint"
       LayoutApplyOnBag(self.place, self.slot, held)
       Tip(self)
     end)
   end)
-  o:SetScript("OnMouseUp", function() held = nil end)
+  o:SetScript("OnMouseUp", function(self, mouse)
+    held = nil
+    if mouse == "RightButton" then Safely("bag paint menu", SlotMenu, self) end
+  end)
   o:SetScript("OnEnter", function(self)
-    if held and IsMouseButtonDown and (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")) then
+    if held and IsMouseButtonDown and IsMouseButtonDown("LeftButton") then
       local _, b = LayoutSelection()
       if b ~= "bag" and b ~= "pin" then Safely("bag paint", LayoutApplyOnBag, self.place, self.slot, held) end
     else
@@ -307,7 +363,8 @@ local BRUSH_GLYPHS = {
   { "column", "Column", "A whole column.", { { 0, 6, 5 }, { 0, 0, 5 }, { 0, -6, 5 } } },
   { "bag", "Bag", "The whole bag in one click.", { { -5, 5, 4 }, { 0, 5, 4 }, { 5, 5, 4 }, { -5, 0, 4 }, { 0, 0, 4 },
     { 5, 0, 4 }, { -5, -5, 4 }, { 0, -5, 4 }, { 5, -5, 4 } } },
-  { "pin", "Pin", "Click a slot to pin the item that's in it there. Right-click unpins.", "pin" },
+  { "pin", "Pin", "Click a slot to pin the item that's in it there (click again to unpin).", "pin" },
+  { "move", "Move", "Move items around like normal: wherever you drop one, it's pinned there and stays.", "move" },
 }
 local MAX_CHIPS, CHIPS_PER_ROW = 10, 5
 
@@ -339,6 +396,24 @@ function RefreshBanner()
     end
   end
   b.noAreas:SetShown(#zones == 0)
+  -- what the picked brush does, in plain words
+  for _, d in ipairs(BRUSH_GLYPHS) do
+    if d[1] == brush then
+      local z = sel and ZoneByID(sel)
+      local del = LayoutMode() == "delete"
+      local painting = brush ~= "pin" and brush ~= "move"
+      local what = del and ((brush == "pin") and "Delete: click a pinned slot to unpin it." or "Delete: click or drag to clear slots.")
+        or (d[2] .. ": " .. d[3] .. ((painting and z) and ("  (" .. ZoneLabel(z) .. ")") or ""))
+      b.desc:SetText(what .. "  Right-click a slot for options.")
+    end
+  end
+  -- Paint / Delete mode buttons
+  local del = LayoutMode() == "delete"
+  if del then b.modeDelete:LockHighlight(); b.modePaint:UnlockHighlight() else b.modePaint:LockHighlight(); b.modeDelete:UnlockHighlight() end
+  b.modePaint:SetText((del and "" or "|cffffd100> ") .. "Paint" .. (del and "" or "|r"))
+  b.modeDelete:SetText((del and "|cffff6060> " or "") .. "Delete" .. (del and "|r" or ""))
+  -- Move: the overlays let clicks through so the bags work like normal
+  for _, o in ipairs(overlays) do o:EnableMouse(brush ~= "move") end
   for _, bb in ipairs(b.brushes) do
     local on = brush == bb.key
     bb.sel:SetShown(on)
@@ -352,7 +427,7 @@ end
 local function Banner()
   if banner then return banner end
   local b = CreateFrame("Frame", "TradekeeperBagPaintBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  b:SetSize(PANEL_W, 200)
+  b:SetSize(PANEL_W, 232)
   b:SetPoint("CENTER", 0, 180)
   b:SetFrameStrata("FULLSCREEN_DIALOG")
   b:EnableMouse(true)
@@ -413,13 +488,15 @@ local function Banner()
     end)
     btn.icon:SetColorTexture(0.06, 0.06, 0.08, 1)
     btn.glyph = {}
-    if d[4] == "pin" then
+    local pictures = { pin = { "Interface\\COMMON\\Indicator-Yellow", 14 }, move = { "Interface\\CURSOR\\Point", 16 },
+      erase = { "Interface\\Buttons\\UI-GroupLoot-Pass-Up", 16 } }
+    if pictures[d[4]] then
       local p = btn:CreateTexture(nil, "OVERLAY")
-      p:SetTexture("Interface\\COMMON\\Indicator-Yellow")
-      p:SetSize(14, 14)
+      p:SetTexture(pictures[d[4]][1])
+      p:SetSize(pictures[d[4]][2], pictures[d[4]][2])
       p:SetPoint("CENTER")
       btn.glyph[1] = p
-      btn.pin = true
+      btn.pin = true -- a picture, not drawn squares (dimmed when not picked)
     else
       for _, s in ipairs(d[4]) do
         local sq = btn:CreateTexture(nil, "OVERLAY")
@@ -441,6 +518,19 @@ local function Banner()
     b.brushes[i] = btn
     prev = btn
   end
+  b.modePaint = SmallButton(b, "Paint", 70, function() SetLayoutMode("paint") end, function(t)
+    t:AddLine("Paint mode")
+    t:AddLine("Clicking slots paints them with the area you picked (or pins, with the Pin brush).", 1, 1, 1, true)
+  end, 22)
+  b.modePaint:SetPoint("TOPLEFT", 16, -124)
+  b.modeDelete = SmallButton(b, "Delete", 70, function() SetLayoutMode("delete") end, function(t)
+    t:AddLine("Delete mode")
+    t:AddLine("Clicking slots clears their paint (or unpins, with the Pin brush). Same brushes: slot, row, column, whole bag.", 1, 1, 1, true)
+  end, 22)
+  b.modeDelete:SetPoint("LEFT", b.modePaint, "RIGHT", 4, 0)
+  b.desc = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.desc:SetPoint("TOP", 0, -154)
+  b.desc:SetWidth(PANEL_W - 40)
   -- Use the grid / Done
   b.grid = SmallButton(b, "Use the grid", 110, function()
     StopBagPaint()
@@ -554,6 +644,34 @@ _G.TradekeeperToggleMenu = function()
   Safely("menu", function() if bankOpen then ShowMenuBeside(BankFrame) else ToggleMenuInWorld() end end)
 end
 _G.TradekeeperToggleLedger = function() Safely("ledger", ToggleLedger) end
+
+-- Move brush: whatever lands in a slot while it's picked gets pinned there
+local moveSnap = {}
+local function SnapMove()
+  for _, o in ipairs(overlays) do
+    if o.button and o.place then moveSnap[SlotKey(o.place, o.slot)] = GetItemIDAt(o.bag, o.slot) or false end
+  end
+end
+local moveEvents = CreateFrame("Frame")
+moveEvents:RegisterEvent("BAG_UPDATE_DELAYED")
+moveEvents:SetScript("OnEvent", function()
+  Safely("bag paint move", function()
+    if not painting then return end
+    local _, b = LayoutSelection()
+    if b ~= "move" then SnapMove(); return end
+    local pinned = false
+    for _, o in ipairs(overlays) do
+      if o.button and o.place then
+        local key = SlotKey(o.place, o.slot)
+        local id = GetItemIDAt(o.bag, o.slot)
+        if id and moveSnap[key] ~= nil and moveSnap[key] ~= id then PinItem(id, o.place, o.slot); pinned = true end
+      end
+    end
+    SnapMove()
+    if pinned then ns.RefreshBagPaint() end
+  end)
+end)
+function BagPaintSnapMove() SnapMove() end
 
 ns.stamps = ns.stamps or {}
 ns.stamps["UI/BagPaint.lua"] = "3.0.11"
