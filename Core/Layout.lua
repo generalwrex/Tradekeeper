@@ -145,7 +145,9 @@ function UnpinSlot(key) Layout().pins[key] = nil end
 function PinnedAt(key) return Layout().pins[key] end
 
 -- Does this area want the item? RANK_LISTED (on its list), RANK_PROF (its profession uses it) or nil
+-- Items on its keep-out list never go there, even when its profession uses them.
 function ZoneWants(z, id)
+  if z.exclude and z.exclude[id] then return nil end
   if z.items and z.items[id] then return RANK_LISTED end
   if z.line then
     for _, line in ipairs(ProfsFor(id)) do if line == z.line then return RANK_PROF end end

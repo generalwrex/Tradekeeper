@@ -153,14 +153,25 @@ end
 
 function RefreshPopout()
   if not popout or not popout:IsShown() then return end
-  -- module buttons: the coin (Marks) and the book (Ledger); the coin moves over when the book is hidden
-  if popout.ledgerBtn then popout.ledgerBtn:SetShown(ModuleOn("Ledger")) end
-  if popout.sellBtn then
-    popout.sellBtn:SetShown(ModuleOn("Marks"))
-    popout.sellBtn:ClearAllPoints()
-    popout.sellBtn:SetPoint("RIGHT", ModuleOn("Ledger") and popout.ledgerBtn or popout.aboutBtn, "LEFT", -4, 0)
+  -- module buttons in the top row, right to left after ? : book (Ledger), coin (Marks), bag (paint
+  -- my bags, Layout). A hidden one leaves no gap, and the summary text ends where the row starts.
+  local prevIcon = popout.aboutBtn
+  for _, m in ipairs({ { popout.ledgerBtn, "Ledger" }, { popout.sellBtn, "Marks" }, { popout.paintBtn, "Layout" } }) do
+    local b, on = m[1], ModuleOn(m[2])
+    if b then
+      b:SetShown(on)
+      if on then
+        b:ClearAllPoints()
+        b:SetPoint("RIGHT", prevIcon, "LEFT", -4, 0)
+        prevIcon = b
+      end
+    end
   end
-  if popout.layoutBtn then popout.layoutBtn:SetShown(ModuleOn("Layout")) end
+  if popout.summary and prevIcon then
+    popout.summary:ClearAllPoints()
+    popout.summary:SetPoint("LEFT", popout, "TOPLEFT", 64, -40)
+    popout.summary:SetPoint("RIGHT", prevIcon, "LEFT", -6, 0)
+  end
   local guildMode = MenuOnGuild()
   for _, f in ipairs(popout.normalFrames or {}) do f:SetShown(not guildMode) end
   for _, f in ipairs(popout.guildFrames or {}) do f:SetShown(guildMode) end
@@ -455,9 +466,25 @@ function BuildPopout(parent)
   end, true)
   sellBtn:SetPoint("RIGHT", ledgerBtn, "LEFT", -4, 0)
   p.sellBtn = sellBtn
+  -- Paint my bags: the way into painting where things go (the Layout grid is the backup)
+  local paintBtn = IconButton(p, 20, "Interface\\Icons\\INV_Misc_Bag_08", function()
+    if not NeedModule("Layout") then return end
+    if BagPaintWorks() then
+      if BagPainting() then StopBagPaint() else StartBagPaint() end
+    else
+      ToggleLayout()
+    end
+  end, function(t)
+    t:AddLine("Paint my bags")
+    t:AddLine("Pick where things go: paint right on your open bags (and the bank's) with areas for each profession, lists of items, or pinned slots.", 1, 1, 1, true)
+    if not BagPaintWorks() then t:AddLine(BagPaintNote(), 1, 0.4, 0.25, true) end
+    t:AddLine(LayoutOn() and "Your layout is on." or "Not in use yet.", 0.25, 1, 0.25)
+  end, true)
+  paintBtn:SetPoint("RIGHT", sellBtn, "LEFT", -4, 0)
+  p.paintBtn = paintBtn
   -- The summary sits between the portrait and the icon buttons, never under them
   summary:SetPoint("LEFT", p, "TOPLEFT", 64, -40)
-  summary:SetPoint("RIGHT", sellBtn, "LEFT", -6, 0)
+  summary:SetPoint("RIGHT", paintBtn, "LEFT", -6, 0)
 
   -- Skill bar
   local x0 = 20
@@ -690,13 +717,6 @@ function BuildPopout(parent)
   bankHeader:SetPoint("TOPLEFT", x0, y)
   p.bankY = y
   p.bankHeader = bankHeader
-  local layoutBtn = SmallButton(bankHeader, "Layout", 64, function() ToggleLayout() end, function(t)
-    t:AddLine("Layout")
-    t:AddLine("Paint where things go in your bank and your bags: areas for each profession, lists of items, pinned slots. /tk layout opens it too.", 1, 1, 1, true)
-    t:AddLine(LayoutOn() and "Your layout is on." or "Not in use yet.", 0.25, 1, 0.25)
-  end, 18)
-  layoutBtn:SetPoint("RIGHT", bankHeader, "RIGHT", -4, 0)
-  p.layoutBtn = layoutBtn
   p.normalFrames[#p.normalFrames + 1] = bankHeader
   p.bankRows = {}
   for i = 1, 12 do

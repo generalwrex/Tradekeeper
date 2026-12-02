@@ -52,12 +52,16 @@ TOUR_STEPS = {
     text = "Mark junk to sell or to destroy, then sell or destroy it all in one go. At a vendor Tradekeeper offers to sell it, and only does it when you click. /tk sell or /tk destroy turns on click-to-mark: click items in your bags, Escape stops." },
   { title = "Keeper's Ledger", target = function() return popout and popout.ledgerBtn end,
     text = "Stock targets (\"always keep 20 of this in my bags\"; Restock now tops them up) and your mats across all your characters. Right-click one there to mark it safe to sell." },
-  { title = "Layout", advanced = true, target = function() return popout and popout.layoutBtn end,
-    text = "Pick where things go in your bank and your bags. Next: a look inside." },
-  { title = "Painting", advanced = true, layout = true, target = LayoutPart("grid"),
-    text = "Make an area (one per profession, or a list of items), pick a brush (slot, row, column, whole bag or pin) and paint the slots. Drag to paint many, right-click clears. An area with nothing in it keeps those slots clear." },
-  { title = "Paint on my bags", advanced = true, layout = true, target = LayoutPart("onBags"),
-    text = "Paint right on your own bag windows instead of the grid, with whatever bag addon you use. /tk paint does it too." },
+  { title = "Paint my bags", advanced = true, target = function() return popout and popout.paintBtn end,
+    text = "The bag button: pick where things go by painting right on your bags. Next: the Layout window behind it." },
+  { title = "Paint on my bags", advanced = true, layout = true, target = function()
+      local w = LayoutWindow and LayoutWindow()
+      if not w then return nil end
+      return (w.grid and w.grid:IsShown()) and w.grid or w.onBagsPanel
+    end,
+    text = "Make an area (one per profession, or a list of items), pick a brush (slot, row, column, whole bag or pin) and paint right on your open bags. Drag to paint many, right-click clears. An area with nothing in it keeps those slots clear." },
+  { title = "The grid", advanced = true, layout = true, target = LayoutPart("onBags"),
+    text = "Bags closed, or a bag addon that can't be painted? Paint in the grid in this window instead. This button switches between your bags and the grid." },
   { title = "Tidy", advanced = true, layout = true, target = LayoutPart("tidy"),
     text = "Moves what's already in your bank into its painted spots. Away from the bank, /tk tidy sorts your own bags the same way." },
   { title = "Copy a layout", advanced = true, layout = true, target = LayoutPart("copy"),

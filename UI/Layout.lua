@@ -98,6 +98,13 @@ local Apply
 -- For painting right on your bag windows (UI/BagPaint.lua): the area and brush picked here.
 -- Row and Column mean nothing on someone else's bag window, so there they paint one slot.
 function LayoutSelection() return selectedZone, brush end
+-- the painting panel on screen picks the area / brush too (nil leaves that one as it is)
+function SetLayoutSelection(zoneID, newBrush)
+  if zoneID ~= nil then selectedZone = zoneID end
+  if newBrush then brush = newBrush end
+  if layoutWindow and layoutWindow:IsShown() then RefreshLayout() end
+  if ns.RefreshBagPaint then Safely("bag paint", ns.RefreshBagPaint) end
+end
 function LayoutApplyOnBag(place, slot, how)
   local was = brush
   if brush == "row" or brush == "column" then brush = "slot" end
@@ -446,22 +453,47 @@ local function BuildLayout()
   w.nameBox = nameBox
 
   -- Profession: click for the next one, right-click for the one before ("none" is one of them)
+  -- Profession: a dropdown of the professions this character has (plus "No profession")
+  local function ProfChoices(z)
+    local mine = MyProfessions()
+    local list = { false }
+    for _, line in ipairs(PROF_ORDER) do
+      if mine[line] or line == z.line then list[#list + 1] = line end
+    end
+    return list
+  end
+  local function SetZoneProf(z, line)
+    z.line = line or nil
+    RefreshLayout()
+  end
   w.profButton = SmallButton(w, "Profession", LEFT_W, nil, function(t)
     t:AddLine("Profession")
-    t:AddLine("Mats this profession uses go to this area. Click for the next one, right-click for the one before. \"No profession\" = only the items on its list (or nothing: keeps it clear).", 1, 1, 1, true)
+    t:AddLine("Mats this profession uses go to this area. Only your professions are listed. \"No profession\" = only the items on its list (or nothing: keeps it clear).", 1, 1, 1, true)
   end)
-  w.profButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  w.profButton:SetScript("OnClick", function(_, mouse)
+  local arrow = w.profButton:CreateTexture(nil, "OVERLAY")
+  arrow:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
+  arrow:SetSize(12, 12)
+  arrow:SetPoint("RIGHT", -8, -2)
+  w.profButton:SetScript("OnClick", function(self)
     Safely("layout profession", function()
       local z = selectedZone and ZoneByID(selectedZone)
       if not z then return end
-      local list = { false }
-      for _, line in ipairs(PROF_ORDER) do list[#list + 1] = line end
-      local at = 1
-      for i, v in ipairs(list) do if v == (z.line or false) then at = i end end
-      at = ((at - 1 + (mouse == "RightButton" and -1 or 1)) % #list) + 1
-      z.line = list[at] or nil
-      RefreshLayout()
+      local list = ProfChoices(z)
+      if MenuUtil and MenuUtil.CreateContextMenu then
+        MenuUtil.CreateContextMenu(self, function(_, root)
+          root:CreateTitle("Mats for this area")
+          for _, line in ipairs(list) do
+            root:CreateRadio(line and ProfName(line) or "No profession",
+              function() return (z.line or false) == line end,
+              function() Safely("layout profession", SetZoneProf, z, line) end)
+          end
+        end)
+      else
+        -- no menu API: step through the same list
+        local at = 1
+        for i, v in ipairs(list) do if v == (z.line or false) then at = i end end
+        SetZoneProf(z, list[(at % #list) + 1])
+      end
     end)
   end)
   w.profButton:SetPoint("TOPLEFT", 16, y0 - 56)
@@ -583,7 +615,27 @@ local function BuildLayout()
   end)
 
   -- Columns (match how your bank window or bags show it)
+  -- While you paint on your real bags the grid steps aside (it's the backup)
+  w.onBagsPanel = CreateFrame("Frame", nil, w)
+  w.onBagsPanel:SetPoint("TOPLEFT", GRID_X, GRID_Y)
+  w.onBagsPanel:SetSize(GRID_W, GRID_H)
+  local obText = w.onBagsPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  obText:SetPoint("TOP", 0, -60)
+  obText:SetWidth(GRID_W - 20)
+  obText:SetText("Painting on your bags.\nPick an area on the left and paint right on your open bags (and the bank's, when it's open).")
+  local useGrid = SmallButton(w.onBagsPanel, "Use the grid instead", 150, function()
+    w.autoPainted = nil
+    StopBagPaint()
+    RefreshLayout()
+  end, function(t)
+    t:AddLine("Use the grid instead")
+    t:AddLine("Stop painting on your bags and paint in this window. Handy for bags or the bank when they're not open.", 1, 1, 1, true)
+  end, 22)
+  useGrid:SetPoint("TOP", obText, "BOTTOM", 0, -14)
+  w.onBagsPanel:Hide()
+
   local colRow = CreateFrame("Frame", nil, w)
+  w.colRow = colRow
   colRow:SetSize(180, 22)
   colRow:SetPoint("TOPLEFT", GRID_X, GRID_Y - GRID_H - 6)
   local colLabel = colRow:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -909,6 +961,15 @@ function RefreshLayout()
     w.onBags:SetEnabled(ok and true or false)
     w.onBagsNote:SetText(BagPainting() and "|cff40ff40Painting on your bags. Esc stops.|r" or BagPaintNote())
   end
+  -- painting on your bags: the grid, bag bar and its buttons step aside
+  local onBags = BagPainting()
+  w.onBagsPanel:SetShown(onBags)
+  w.grid:SetShown(not onBags)
+  w.colRow:SetShown(not onBags)
+  w.clearBag:SetShown(not onBags)
+  w.bagsLabel:SetShown(not onBags)
+  w.bankLabel:SetShown(not onBags)
+  if onBags then for _, b in pairs(w.tabButtons) do b:Hide() end end
   if ns.RefreshBagPaint then Safely("bag paint", ns.RefreshBagPaint) end
 end
 ns.RefreshLayout = RefreshLayout

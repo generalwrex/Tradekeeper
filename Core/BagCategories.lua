@@ -26,6 +26,7 @@ function TradekeeperCategory(id)
   local mark = ModuleOn("Marks") and MarkOf(id)
   if mark == "sell" then return "To sell" end
   if mark == "destroy" then return "To destroy" end
+  if db.catExclude and db.catExclude[id] then return nil end -- you left it out (Ctrl + Alt item menu)
   if not IsMat(id) then return nil end
   local uses = {}
   for _, line in ipairs(ProfsFor(id)) do uses[line] = true end

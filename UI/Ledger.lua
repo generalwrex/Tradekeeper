@@ -424,8 +424,28 @@ local function ItemMenu(id)
       end
       -- bank layout: put it on an area's list
       local zones = Layout().zones
+      if db.bagCategories and BagCategoriesActive and BagCategoriesActive() then
+        local left = db.catExclude and db.catExclude[id]
+        root:CreateButton(left and "Back in BetterBags categories" or "Leave out of BetterBags categories", function() Safely("bag categories", function()
+          db.catExclude = db.catExclude or {}
+          db.catExclude[id] = (not left) or nil
+          Print(name .. (left and " is back in Tradekeeper's BetterBags categories." or " is left out of Tradekeeper's BetterBags categories."))
+          RefreshBagCategories()
+        end) end)
+      end
       if #zones > 0 and ModuleOn("Layout") then
         local sub = root:CreateButton("Bank area")
+        local keepOut = root:CreateButton("Keep out of area")
+        for _, z in ipairs(zones) do
+          local out = z.exclude and z.exclude[id]
+          keepOut:CreateButton((out and "Allow in " or "Keep out of ") .. ZoneLabel(z), function() Safely("bank area", function()
+            z.exclude = z.exclude or {}
+            z.exclude[id] = (not out) or nil
+            if not out and z.items then z.items[id] = nil end
+            Print(name .. (out and " can go to " or " stays out of ") .. ZoneLabel(z) .. ".")
+            if ns.RefreshLayout then ns.RefreshLayout() end
+          end) end)
+        end
         for _, z in ipairs(zones) do
           local listed = z.items[id]
           sub:CreateButton((listed and "Take off " or "Add to ") .. ZoneLabel(z), function() Safely("bank area", function()

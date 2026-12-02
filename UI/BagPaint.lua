@@ -290,8 +290,11 @@ function BagPaintInfo()
   end
 end
 
+local RefreshBanner, BannerText -- defined further down
+
 function ns.RefreshBagPaint()
   if not painting then return end
+  RefreshBanner()
   for _, o in ipairs(overlays) do
     if o:IsShown() and o.button then Paint(o) end
   end
@@ -300,21 +303,160 @@ end
 ------------------------------------------------------------------------
 -- Start / stop
 ------------------------------------------------------------------------
+-- The painting panel: middle of the screen while you paint on your bags. Says how it works and
+-- holds the controls: which area, which brush, Use the grid, Done.
+local PANEL_W = 560
+local BRUSH_GLYPHS = {
+  { "slot", "Slot", "One slot at a time. Hold the button and drag to paint a lot.", { { 0, 0, 8 } } },
+  { "row", "Row", "A whole row.", { { -6, 0, 5 }, { 0, 0, 5 }, { 6, 0, 5 } } },
+  { "column", "Column", "A whole column.", { { 0, 6, 5 }, { 0, 0, 5 }, { 0, -6, 5 } } },
+  { "bag", "Bag", "The whole bag in one click.", { { -5, 5, 4 }, { 0, 5, 4 }, { 5, 5, 4 }, { -5, 0, 4 }, { 0, 0, 4 },
+    { 5, 0, 4 }, { -5, -5, 4 }, { 0, -5, 4 }, { 5, -5, 4 } } },
+  { "pin", "Pin", "Click a slot to pin the item that's in it there. Right-click unpins.", "pin" },
+}
+local MAX_CHIPS, CHIPS_PER_ROW = 10, 5
+
+function RefreshBanner()
+  local b = banner
+  if not (b and b:IsShown()) then return end
+  local sel, brush = LayoutSelection()
+  local zones = Layout().zones
+  b.text:SetText(BannerText())
+  -- area chips (centered row)
+  local shown = math.min(#zones, MAX_CHIPS)
+  local chipW = 104
+  for i, chip in ipairs(b.chips) do
+    local z = zones[i]
+    chip:SetShown(i <= shown)
+    if z and i <= shown then
+      chip.zoneID = z.id
+      chip.swatch:SetColorTexture(ZoneColor(z))
+      chip.label:SetText(ZoneLabel(z))
+      -- rows of five, each row centered
+      local row = math.floor((i - 1) / CHIPS_PER_ROW)
+      local inRow = math.min(CHIPS_PER_ROW, shown - row * CHIPS_PER_ROW)
+      local x0 = -(inRow * (chipW + 4) - 4) / 2
+      chip:ClearAllPoints()
+      chip:SetPoint("TOPLEFT", b, "TOP", x0 + ((i - 1) % CHIPS_PER_ROW) * (chipW + 4), -62 - row * 26)
+      if chip.SetBackdropBorderColor then
+        if z.id == sel then chip:SetBackdropBorderColor(1, 0.82, 0, 1) else chip:SetBackdropBorderColor(0.35, 0.35, 0.4, 1) end
+      end
+    end
+  end
+  b.noAreas:SetShown(#zones == 0)
+  for _, bb in ipairs(b.brushes) do
+    local on = brush == bb.key
+    bb.sel:SetShown(on)
+    for _, g in ipairs(bb.glyph) do
+      if bb.pin then g:SetDesaturated(not on); g:SetAlpha(on and 1 or 0.7)
+      else g:SetColorTexture(on and 1 or 0.75, on and 0.82 or 0.75, on and 0 or 0.75, 1) end
+    end
+  end
+end
+
 local function Banner()
   if banner then return banner end
-  local b = CreateFrame("Button", "TradekeeperBagPaintBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  b:SetSize(540, 34)
-  b:SetPoint("TOP", 0, -110)
+  local b = CreateFrame("Frame", "TradekeeperBagPaintBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  b:SetSize(PANEL_W, 200)
+  b:SetPoint("CENTER", 0, 180)
   b:SetFrameStrata("FULLSCREEN_DIALOG")
+  b:EnableMouse(true)
+  b:SetMovable(true)
+  b:RegisterForDrag("LeftButton")
+  b:SetScript("OnDragStart", b.StartMoving)
+  b:SetScript("OnDragStop", b.StopMovingOrSizing)
+  b:SetClampedToScreen(true)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
       edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
     b:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
     b:SetBackdropBorderColor(1, 0.82, 0, 1)
   end
-  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  b.text:SetPoint("CENTER")
-  b:SetScript("OnClick", function() StopBagPaint() end)
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  b.text:SetPoint("TOP", 0, -12)
+  b.help = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.help:SetPoint("TOP", b.text, "BOTTOM", 0, -6)
+  b.help:SetWidth(PANEL_W - 30)
+  b.help:SetText("Left-click or drag over your bag slots to paint. Right-click clears.\nEsc or Done when you're finished.")
+  -- area chips
+  b.chips = {}
+  for i = 1, MAX_CHIPS do
+    local chip = CreateFrame("Button", nil, b, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    chip:SetSize(104, 22)
+    if chip.SetBackdrop then
+      chip:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+      chip:SetBackdropColor(0.1, 0.1, 0.12, 1)
+    end
+    chip.swatch = chip:CreateTexture(nil, "OVERLAY")
+    chip.swatch:SetSize(10, 10)
+    chip.swatch:SetPoint("LEFT", 6, 0)
+    chip.label = chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    chip.label:SetPoint("LEFT", chip.swatch, "RIGHT", 5, 0)
+    chip.label:SetPoint("RIGHT", -4, 0)
+    chip.label:SetJustifyH("LEFT")
+    chip.label:SetWordWrap(false)
+    chip:SetScript("OnClick", function(self) SetLayoutSelection(self.zoneID, nil) end)
+    chip:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:AddLine("Paint with this area")
+      GameTooltip:Show()
+    end)
+    chip:SetScript("OnLeave", GameTooltip_Hide)
+    b.chips[i] = chip
+  end
+  b.noAreas = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  b.noAreas:SetPoint("TOP", 0, -66)
+  b.noAreas:SetText("No areas yet: make one in the Layout window (New area).")
+  -- brushes
+  b.brushes = {}
+  local prev
+  local bx0 = -((#BRUSH_GLYPHS) * 26 - 4) / 2
+  for i, d in ipairs(BRUSH_GLYPHS) do
+    local btn = IconButton(b, 22, nil, function() SetLayoutSelection(nil, d[1]) end, function(t)
+      t:AddLine(d[2] .. " brush")
+      t:AddLine(d[3], 1, 1, 1, true)
+    end)
+    btn.icon:SetColorTexture(0.06, 0.06, 0.08, 1)
+    btn.glyph = {}
+    if d[4] == "pin" then
+      local p = btn:CreateTexture(nil, "OVERLAY")
+      p:SetTexture("Interface\\COMMON\\Indicator-Yellow")
+      p:SetSize(14, 14)
+      p:SetPoint("CENTER")
+      btn.glyph[1] = p
+      btn.pin = true
+    else
+      for _, s in ipairs(d[4]) do
+        local sq = btn:CreateTexture(nil, "OVERLAY")
+        sq:SetColorTexture(1, 1, 1, 1)
+        sq:SetSize(s[3], s[3])
+        sq:SetPoint("CENTER", s[1], s[2])
+        btn.glyph[#btn.glyph + 1] = sq
+      end
+    end
+    btn.sel = btn:CreateTexture(nil, "OVERLAY", nil, -1)
+    btn.sel:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+    btn.sel:SetBlendMode("ADD")
+    btn.sel:SetVertexColor(1, 0.82, 0)
+    btn.sel:SetPoint("CENTER")
+    btn.sel:SetSize(22 * 1.8, 22 * 1.8)
+    btn.sel:Hide()
+    btn:SetPoint("TOPLEFT", b, "TOP", bx0 + (i - 1) * 26, -124)
+    btn.key = d[1]
+    b.brushes[i] = btn
+    prev = btn
+  end
+  -- Use the grid / Done
+  b.grid = SmallButton(b, "Use the grid", 110, function()
+    StopBagPaint()
+    if ToggleLayout and not (LayoutWindow and LayoutWindow() and LayoutWindow():IsShown()) then ToggleLayout() end
+  end, function(t)
+    t:AddLine("Use the grid")
+    t:AddLine("Stop painting on your bags and paint in the Layout window's grid instead.", 1, 1, 1, true)
+  end, 22)
+  b.grid:SetPoint("BOTTOMLEFT", 12, 10)
+  b.done = SmallButton(b, "Done", 90, function() StopBagPaint() end, nil, 22)
+  b.done:SetPoint("BOTTOMRIGHT", -12, 10)
   b:EnableKeyboard(true)
   if b.SetPropagateKeyboardInput then b:SetPropagateKeyboardInput(true) end
   b:SetScript("OnKeyDown", function(self, key)
@@ -329,11 +471,11 @@ local function Banner()
   return b
 end
 
-local function BannerText()
+function BannerText()
   local sel, brush = LayoutSelection()
   local z = sel and ZoneByID(sel)
   local what = (brush == "pin") and "pinning items" or (z and ("painting " .. ZoneLabel(z)) or "pick an area in Layout first")
-  return "Tradekeeper: " .. what .. " on your bags.  Esc or click here to stop."
+  return "Tradekeeper: " .. what .. " on your bags"
 end
 
 function StartBagPaint()
@@ -343,9 +485,10 @@ function StartBagPaint()
   end
   painting = true
   if OpenAllBags then pcall(OpenAllBags) end
+  if ns.RefreshLayout then Safely("layout", ns.RefreshLayout) end
   local b = Banner()
-  b.text:SetText(BannerText())
   b:Show()
+  RefreshBanner()
   -- bag windows can take a moment to draw: scan now and again shortly
   C_Timer.After(0.2, function()
     if not painting then return end
@@ -400,6 +543,22 @@ end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 ev:SetScript("OnEvent", function() if painting then StopBagPaint() end end)
+
+-- Key bindings (Key Bindings > AddOns > Tradekeeper)
+_G.BINDING_NAME_TRADEKEEPER_PAINT = "Paint my bags (start or stop)"
+_G.BINDING_NAME_TRADEKEEPER_LAYOUT = "Open the Layout window"
+_G.BINDING_NAME_TRADEKEEPER_TIDY = "Tidy (put things in their painted spots)"
+_G.BINDING_NAME_TRADEKEEPER_MENU = "Open the Tradekeeper menu"
+_G.BINDING_NAME_TRADEKEEPER_LEDGER = "Open Keeper's Ledger"
+_G.TradekeeperTogglePaint = function() Safely("bag paint", ToggleBagPaint) end
+_G.TradekeeperToggleLayout = function() Safely("layout", ToggleLayout) end
+_G.TradekeeperTidy = function()
+  Safely("tidy", function() if NeedModule("Layout") then TidyBank(true) end end)
+end
+_G.TradekeeperToggleMenu = function()
+  Safely("menu", function() if bankOpen then ShowMenuBeside(BankFrame) else ToggleMenuInWorld() end end)
+end
+_G.TradekeeperToggleLedger = function() Safely("ledger", ToggleLedger) end
 
 ns.stamps = ns.stamps or {}
 ns.stamps["UI/BagPaint.lua"] = "3.0.11"

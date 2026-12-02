@@ -16,4 +16,19 @@
   <Binding name="TRADEKEEPER_ITEMMENU" category="ADDONS">
     TradekeeperMenuHovered()
   </Binding>
+  <Binding name="TRADEKEEPER_PAINT" category="ADDONS">
+    TradekeeperTogglePaint()
+  </Binding>
+  <Binding name="TRADEKEEPER_LAYOUT" category="ADDONS">
+    TradekeeperToggleLayout()
+  </Binding>
+  <Binding name="TRADEKEEPER_TIDY" category="ADDONS">
+    TradekeeperTidy()
+  </Binding>
+  <Binding name="TRADEKEEPER_MENU" category="ADDONS">
+    TradekeeperToggleMenu()
+  </Binding>
+  <Binding name="TRADEKEEPER_LEDGER" category="ADDONS">
+    TradekeeperToggleLedger()
+  </Binding>
 </Bindings>
