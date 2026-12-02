@@ -13,7 +13,8 @@ First public version. It started as a little "bank my dust" addon for myself and
 - The menu only shows tabs for professions your character has, secondary skills included: Cooking, First Aid, Fishing. A setting shows them all, so you can look at the others (just looking, nothing changes)
 - Get Mats on profession windows, with arrows on the count
 - Layout (/tk layout or the Layout button in the menu): paint where things go in your bank and your own bags. As many areas as you want, in any bags, each for a profession's mats, a list of items, or nothing (keeps it clear for your own stuff). Pin an item to one exact slot. Brushes for a slot, a row, a column or a whole bag
-- Paint on my bags (/tk paint): paint the layout right on your open bag windows. Works with the game's bags and Bagnon
+- Paint my bags (the bag button in the menu, /tk paint, or a key binding): paint right on your open bags and the bank's, with a little panel in the middle of the screen (areas, brushes, Done). Works with whatever draws your bags and paints every slot it can read
+- Areas aren't just for mats: potions, food, bandages, scrolls (deciphered and undeciphered if you have Scrollkeeper), quest items, gear, recipes, keys, gray junk. Keep-out lists for when something lands where you don't want it
 - BetterBags sorts by category, so there Tradekeeper adds its own: a category per profession ("Tailoring mats") plus "To sell" and "To destroy" (setting)
 - The Layout window picks bags from a bag bar with each bag's own icon, and the brushes are little pictures of what they paint
 - Layout options: rearrange what's already there on every sort, what happens when an area is full, Tidy now (works on your bags away from the bank too), copy a layout from another character
