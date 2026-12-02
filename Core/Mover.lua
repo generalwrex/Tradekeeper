@@ -12,8 +12,22 @@ setfenv(1, ns.env)
 ------------------------------------------------------------------------
 bankOpen = false
 
+-- Bag Painter's auto tidy waits while we're moving (SetBusy), so the two never fight over slots
+local function PainterBusy(on)
+  local bp = _G.Bagpainter
+  if bp and bp.SetBusy then pcall(bp.SetBusy, on) end
+end
+
+function StartTicker()
+  PainterBusy(true)
+  ticker = C_Timer.NewTicker(0.15, function()
+    if not Safely("moving items", Step) then StopRun("Stopped after an error.") end
+  end)
+end
+
 function StopRun(reason)
   if ticker then ticker:Cancel(); ticker = nil end
+  PainterBusy(false)
   forceBankAll, forceRestore = nil, nil
   if not run then return end
   -- Only say something when something moved (or something stopped it)
@@ -239,9 +253,7 @@ function Swap(manual, all, restore, opts)
   if opts.layoutOnly and not bankOpen and not InCombatLockdown() then
     if run then return end
     run = { moves = 0, deposited = 0, withdrawn = 0, tidied = 0, stacked = 0, stocked = 0, arranged = 0, skip = {}, tries = 0, layoutOnly = true }
-    ticker = C_Timer.NewTicker(0.15, function()
-      if not Safely("moving items", Step) then StopRun("Stopped after an error.") end
-    end)
+    StartTicker()
     return
   end
   if not bankOpen then
@@ -255,9 +267,7 @@ function Swap(manual, all, restore, opts)
   if opts.layoutOnly then
     if run then return end
     run = { moves = 0, deposited = 0, withdrawn = 0, tidied = 0, stacked = 0, stocked = 0, arranged = 0, skip = {}, tries = 0, layoutOnly = true }
-    ticker = C_Timer.NewTicker(0.15, function()
-      if not Safely("moving items", Step) then StopRun("Stopped after an error.") end
-    end)
+    StartTicker()
     return
   end
   local skill = GetProfSkill(ENCHANTING_LINE) or 0
@@ -307,9 +317,7 @@ function Swap(manual, all, restore, opts)
   bestRod = FindBestRod(true)
   run = { skill = skill, moves = 0, deposited = 0, withdrawn = 0, tidied = 0, stacked = 0, stocked = 0, arranged = 0, skip = {}, tries = 0,
     line = not opts.stockOnly and opts.line or nil, lines = not opts.stockOnly and opts.lines or nil, stockOnly = opts.stockOnly or nil }
-  ticker = C_Timer.NewTicker(0.15, function()
-    if not Safely("moving items", Step) then StopRun("Stopped after an error.") end
-  end)
+  StartTicker()
 end
 ns.Swap = Swap
 
