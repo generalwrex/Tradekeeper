@@ -12,7 +12,7 @@ It works for every profession: Enchanting, Tailoring, Leatherworking, Blacksmith
 *   **Only your professions show up.** The menu has tabs just for what your character knows, Cooking, First Aid and Fishing included (there's a setting to show them all)
 *   **Camping ready.** Blueprints count as recipe items, your campfire wood (Simple Wood, Star Wood, Thick Logs) stays in your bags, and camp objects like the Mana Well, Camp Tent or Fish Bowl are never moved
 *   **Tools can go in the bank.** Forever doesn't need them in your bags, so there's a setting to bank them (off by default)
-*   **Paint where your mats go.** Tradekeeper comes with **Bag Painter** (it installs along with it): paint areas for each profession's mats right on your bags and bank, and that's where Tradekeeper puts them. Bag Painter does a lot more too: potions, scrolls, junk, pinned slots, vendor areas
+*   **Paint where your mats go.** Tradekeeper comes with **[Bag Painter](https://www.curseforge.com/wow/addons/bagpainter)** (it installs along with it): paint areas for each profession's mats right on your bags and bank, and that's where Tradekeeper puts them. Bag Painter does a lot more too: potions, scrolls, junk, pinned slots, vendor areas
 *   **Get Mats** button on recipes: type how many you want to make and it pulls the reagents out of your bank (or the guild bank tab you have open)
 *   **Stock targets** in the Keeper's Ledger: "always keep 20 Strange Dust in my bags" and it tops you up every bank visit
 *   **Keeper's Ledger:** your mats across all your characters, with a fuzzy search. Item tooltips show who has what
@@ -20,7 +20,7 @@ It works for every profession: Enchanting, Tailoring, Leatherworking, Blacksmith
 *   **Ctrl + Alt + right-click** any item in your bags for a quick menu: keep some in your bags, put it in one of your areas, or keep it out of one
 *   Uses your reagent bag first, keeps some normal bag slots free, stacks half stacks, and lets you pick which bank bags mats go in
 *   Enchanting extras: keep your max-level mats, and bank old runed rods once you have the next one
-*   **BetterBags?** It sorts by category instead of by slot, so Tradekeeper gives it categories: one per profession ("Tailoring mats"), plus "To sell" and "To destroy"
+*   **BetterBags?** It sorts by category instead of by slot, so Tradekeeper gives it categories: one per profession ("Tailoring mats")
 *   **Modules.** Don't use the Ledger, Get Mats or the guild bank stuff? Switch it off in Settings and it's gone
 *   Two looks: Classic and Modern
 *   A blacklist for anything you never want touched
@@ -44,7 +44,7 @@ Open each profession window once so Tradekeeper can read your recipes.
 
 ## Goes great with
 
-**Bag Painter** (required, installs with it) for painting where things go, and **Scrollkeeper** if you play a mage.
+**[Bag Painter](https://www.curseforge.com/wow/addons/bagpainter)** (required, installs with it) for painting where things go, and **Scrollkeeper** if you play a mage.
 
 ## Found a bug?
 
