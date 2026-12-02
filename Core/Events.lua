@@ -68,6 +68,13 @@ f:SetScript("OnEvent", function(_, event, arg1)
     for k, v in pairs(DEFAULTS) do
       if db[k] == nil then db[k] = type(v) == "table" and {} or v end
     end
+    -- Bagnon already lists your characters' counts in item tooltips: ours start off then (once; the
+    -- setting stays yours to turn back on)
+    if not db.countsPicked then
+      db.countsPicked = true
+      local loaded = C_AddOns and C_AddOns.IsAddOnLoaded
+      if loaded and (loaded("Bagnon") or loaded("BagBrother")) then db.ledgerTooltip = false end
+    end
     if db.version ~= VERSION then
       db.errors = {}
       db.version = VERSION

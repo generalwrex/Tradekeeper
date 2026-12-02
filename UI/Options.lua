@@ -25,7 +25,7 @@ function BuildOptions()
   if window.SetTitle then window:SetTitle("Tradekeeper Settings") end
   if window.SetPortraitToAsset then window:SetPortraitToAsset(ICON)
   elseif window.SetPortraitTextureRaw then window:SetPortraitTextureRaw(ICON) end
-  window:SetSize(440, 794)
+  window:SetSize(440, 814)
   window:SetPoint("CENTER")
   TopWindow(window)
   window:SetMovable(true)
@@ -67,13 +67,14 @@ function BuildOptions()
     { "profTab", "Tab on profession windows", "The Tradekeeper tab beside profession windows, and the menu next to them." },
     { "sellTooltip", "Sell / destroy marks in tooltips", "Item tooltips say when you marked something to sell or to destroy." },
     { "vendorAsk", "Open Marked Items at vendors", "At a vendor, when marked things are in your bags, Marked Items opens beside it. Nothing happens until you click." },
+    { "layoutPaintBags", "Layout paints on your bags", "Opening Layout starts painting right on your open bags (the game's bags or Bagnon). Off: use the Paint on my bags button.", advanced = true },
     { "bagCategories", "BetterBags categories", "With BetterBags: your mats get a category per profession (\"Tailoring mats\"), and marked items go in \"To sell\" and \"To destroy\". Does nothing without BetterBags." },
     { "bagClickMenu", "Ctrl + Alt + right-click item menu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu (mark, blacklist, stock target, bank area).", advanced = true },
     { "showErrors", "Errors in chat", "Also mention errors in chat. They're always saved for /tk bug.", advanced = true },
     { "matchBankBg", "Menu uses the bank's background", "Off: a plain dark background.", advanced = true },
     { "allProfTabs", "Tabs for professions you don't have", "Show every profession's tab. Ones you don't have are just for looking.", advanced = true },
     { "bankTools", "Bank profession tools", "Forever doesn't need tools in your bags, so they can go to the bank. Camp objects always stay.", advanced = true },
-    { "ledgerTooltip", "Character counts in tooltips", "Item tooltips list how many each of your characters has (bags and bank)." },
+    { "ledgerTooltip", "Character counts in tooltips", "Item tooltips list how many each of your characters has (bags and bank). Starts off if you have Bagnon, since it shows these too." },
   }
   local prev = sub
   local boxes = {}
@@ -141,7 +142,7 @@ function BuildOptions()
       if b.advanced and IsSimple() then hidden = hidden + 1 end
     end
     -- the window closes up too (no empty gap at the bottom in Simple)
-    window:SetHeight(794 - hidden * (ROW_H + 2))
+    window:SetHeight(814 - hidden * (ROW_H + 2))
     for _, b in ipairs(boxes) do
       local show = not (b.advanced and IsSimple())
       b.cb:SetShown(show)

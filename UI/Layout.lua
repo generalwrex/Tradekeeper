@@ -705,13 +705,13 @@ local function Cell(w, i)
   c.pin:SetColorTexture(1, 0.82, 0, 1)
   local hl = c:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.18)
   local function ShowTip(self)
-    local key = SlotKey(selectedTab, self.slot)
+    local key = SlotKey(self.place, self.slot)
     local l = Layout()
     local z = l.slots[key] and ZoneByID(l.slots[key])
     local pinned = PinnedAt(key)
-    local id = SnapItem(selectedTab, self.slot)
+    local id = SnapItem(self.place, self.slot)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(TabName(selectedTab) .. ", slot " .. self.slot)
+    GameTooltip:AddLine(TabName(self.place) .. ", slot " .. self.slot)
     GameTooltip:AddLine(z and ("Area: " .. ZoneLabel(z)) or "Free slot", 1, 1, 1)
     if pinned then GameTooltip:AddLine("Pinned: " .. ItemName(pinned), 1, 0.82, 0) end
     if id then GameTooltip:AddLine("Now: " .. ItemName(id), 0.6, 0.6, 0.6) end
@@ -720,7 +720,7 @@ local function Cell(w, i)
   c:SetScript("OnMouseDown", function(self, mouse)
     Safely("layout paint", function()
       dragging = mouse == "RightButton" and "erase" or "paint"
-      Apply(selectedTab, self.slot, dragging)
+      Apply(self.place, self.slot, dragging)
       ShowTip(self) -- the tooltip says what the slot is now, not before the click
     end)
   end)
@@ -728,11 +728,11 @@ local function Cell(w, i)
   c:SetScript("OnReceiveDrag", function(self)
     Safely("layout pin", function()
       local t, id = GetCursorInfo()
-      if t == "item" then ClearCursor(); PinItem(id, selectedTab, self.slot); RefreshLayout() end
+      if t == "item" then ClearCursor(); PinItem(id, self.place, self.slot); RefreshLayout() end
     end)
   end)
   c:SetScript("OnEnter", function(self)
-    if dragging and brush ~= "pin" and brush ~= "bag" then Safely("layout paint", Apply, selectedTab, self.slot, dragging) end
+    if dragging and brush ~= "pin" and brush ~= "bag" then Safely("layout paint", Apply, self.place, self.slot, dragging) end
     Safely("layout tip", ShowTip, self)
   end)
   c:SetScript("OnLeave", GameTooltip_Hide)
@@ -827,21 +827,55 @@ function RefreshLayout()
     end
   end
 
-  -- the grid
-  local n, cols = TabSize(selectedTab), LayoutColumns(selectedTab)
-  local rows = math.ceil(n / cols)
-  local size = math.max(8, math.min(CELL_MAX, math.floor(GRID_W / cols), math.floor(GRID_H / math.max(1, rows))))
-  w.colValue:SetText(cols)
-  for i = 1, math.max(n, #w.cells) do
-    local c = i <= n and Cell(w, i) or w.cells[i]
-    if i > n then c:Hide()
-    else
-      c.slot = i
+  -- the grid: the bag you picked, and when it's narrow the next one in the bar beside it
+  -- (two small bags side by side instead of one bag and a lot of empty space)
+  local shownPlaces = { selectedTab }
+  local list = IsBankPlace(selectedTab) and bank or bags
+  for i, t in ipairs(list) do
+    if t == selectedTab and list[i + 1] then
+      local half = math.floor((GRID_W - 12) / 2)
+      if LayoutColumns(selectedTab) * 24 <= half and LayoutColumns(list[i + 1]) * 24 <= half then
+        shownPlaces[2] = list[i + 1]
+      end
+    end
+  end
+  local two = shownPlaces[2] ~= nil
+  local areaW = two and math.floor((GRID_W - 12) / 2) or GRID_W
+  local top = two and 14 or 0
+  local size = CELL_MAX
+  for _, p in ipairs(shownPlaces) do
+    local pc = LayoutColumns(p)
+    local pr = math.ceil(TabSize(p) / pc)
+    size = math.min(size, math.floor(areaW / pc), math.floor((GRID_H - top) / math.max(1, pr)))
+  end
+  size = math.max(8, size)
+  w.colValue:SetText(LayoutColumns(selectedTab))
+  w.gridLabels = w.gridLabels or {}
+  for k = 1, 2 do
+    local lab = w.gridLabels[k]
+    if not lab then
+      lab = w.grid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      w.gridLabels[k] = lab
+    end
+    lab:ClearAllPoints()
+    lab:SetPoint("TOPLEFT", w.grid, "TOPLEFT", (k - 1) * (areaW + 12) + 2, 0)
+    lab:SetShown(two)
+    if two then lab:SetText(TabName(shownPlaces[k])) end
+  end
+  if w.tabButtons[tostring(shownPlaces[2] or "")] then w.tabButtons[tostring(shownPlaces[2])].sel:Show() end
+  local k = 0
+  for pi, place in ipairs(shownPlaces) do
+    local n, cols = TabSize(place), LayoutColumns(place)
+    local x0 = (pi - 1) * (areaW + 12)
+    for i = 1, n do
+      k = k + 1
+      local c = Cell(w, k)
+      c.place, c.slot = place, i
       c:ClearAllPoints()
       c:SetSize(size - 4, size - 4) -- a gap between slots, like a bag window
-      c:SetPoint("TOPLEFT", w.grid, "TOPLEFT", ((i - 1) % cols) * size + 2, -math.floor((i - 1) / cols) * size - 2)
+      c:SetPoint("TOPLEFT", w.grid, "TOPLEFT", x0 + ((i - 1) % cols) * size + 2, -top - math.floor((i - 1) / cols) * size - 2)
       c.glow:SetSize((size - 4) * 1.8, (size - 4) * 1.8)
-      local key = SlotKey(selectedTab, i)
+      local key = SlotKey(place, i)
       local zone = l.slots[key] and ZoneByID(l.slots[key])
       if zone then
         local r, g, b = ZoneColor(zone)
@@ -855,7 +889,7 @@ function RefreshLayout()
         c.wash:Hide()
       end
       local pinned = PinnedAt(key)
-      local id = SnapItem(selectedTab, i)
+      local id = SnapItem(place, i)
       local show = pinned or id
       c.icon:SetShown(show and true or false)
       if show then
@@ -866,6 +900,7 @@ function RefreshLayout()
       c:Show()
     end
   end
+  for i = k + 1, #w.cells do w.cells[i]:Hide() end
   w.tidy:SetEnabled(LayoutOn() and true or false)
   w.onRow:Refresh(); w.rearrangeRow:Refresh(); w.fullRow:Refresh()
   if w.onBagsNote then
@@ -881,6 +916,20 @@ ns.RefreshLayout = RefreshLayout
 function ToggleLayout()
   if not NeedModule("Layout") then return end
   local w = layoutWindow or BuildLayout()
+  if not w.skAutoPaint then
+    w.skAutoPaint = true
+    -- painting right on your bags is the main way: it starts when Layout opens (setting), where it works
+    w:HookScript("OnShow", function()
+      if db.layoutPaintBags and BagPaintWorks() and not BagPainting() and not InCombatLockdown() then
+        w.autoPainted = true
+        Safely("bag paint", StartBagPaint)
+      end
+    end)
+    w:HookScript("OnHide", function()
+      if w.autoPainted and BagPainting() then Safely("bag paint", StopBagPaint) end
+      w.autoPainted = nil
+    end)
+  end
   w:SetShown(not w:IsShown())
 end
 ns.ToggleLayout = ToggleLayout
