@@ -82,13 +82,30 @@ local function CloneGuildTab(host)
       set(b, tex)
     end
     local mine = getMine and getMine(b)
-    if mine and mode and mine.SetBlendMode then mine:SetBlendMode(mode) end
+    if not mine then return end
+    if mode and mine.SetBlendMode then mine:SetBlendMode(mode) end
+    -- Same size and spot as theirs: their frame art (UI-Quickslot2) is 60x60 hanging past the
+    -- 36x34 button; squeezed to the button it showed a tiny image in a black ring (seen in game).
+    local n = r.GetNumPoints and r:GetNumPoints() or 0
+    if n > 0 then
+      mine:ClearAllPoints()
+      mine:SetSize(r:GetSize())
+      for k = 1, n do
+        local point, rel, relPoint, x, y = r:GetPoint(k)
+        mine:SetPoint(point, map[rel] or b, relPoint, x, y)
+      end
+    end
+    if r.GetDrawLayer and mine.SetDrawLayer then
+      local layer, sub = r:GetDrawLayer()
+      if layer then mine:SetDrawLayer(layer, sub or 0) end
+    end
   end
   Tex(sbtn.GetNormalTexture, b.SetNormalTexture, b.GetNormalTexture)
   Tex(sbtn.GetPushedTexture, b.SetPushedTexture, b.GetPushedTexture)
   Tex(sbtn.GetHighlightTexture, b.SetHighlightTexture, b.GetHighlightTexture, "ADD")
   if sbtn.GetCheckedTexture then Tex(sbtn.GetCheckedTexture, b.SetCheckedTexture, b.GetCheckedTexture, "ADD") end
-  local our = b:CreateTexture(nil, "ARTWORK")
+  -- Their icon sits on BORDER, under the frame art: ours goes on the same layer
+  local our = b:CreateTexture(nil, (icon and icon.GetDrawLayer and icon:GetDrawLayer()) or "ARTWORK")
   if icon then
     our:SetSize(icon:GetSize())
     for k = 1, (icon:GetNumPoints() or 0) do
