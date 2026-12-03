@@ -49,3 +49,7 @@ Open each profession window once so Tradekeeper can read your recipes.
 ## Found a bug?
 
 Type `/tk bug` in game and paste it in an issue on [GitHub](https://github.com/generalwrex/Tradekeeper/issues). Thanks!
+
+## Support
+
+If Tradekeeper saved you some bank trips, you can [buy me a coffee](https://donorbox.org/generalwrex) ☕ Totally optional, it's free forever either way.
