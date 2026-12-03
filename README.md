@@ -6,20 +6,21 @@ Part of the Keeper family, alongside [Scrollkeeper](https://github.com/generalwr
 
 ## Features
 
-- **Setup + tour**: first-run setup (`/tk setup`) picks Simple (hides bank bag picks, Layout button, Copy from, advanced Settings) or Advanced; `/tk tour` walks through the menu (advanced steps only in Advanced).
+- **Setup + tour**: first-run setup (`/tk setup`) picks Simple (hides bank bag picks, Copy from, advanced Settings) or Advanced; `/tk tour` walks through the menu (advanced steps only in Advanced).
 - **Sorts on bank open** using your real recipes: usable mats to bags, outgrown (gray recipes only) and too-high (unlearned recipes only) to the bank.
 - **Per-profession settings** from the profession tabs in the menu, with "Apply to all".
-- **Layout** (`/tk layout`): painted areas per profession or item list in your bags and bank (any bags, any number), keep-clear areas, pinned slots; deposits and withdrawals follow it, optional rearranging on every sort, Tidy now (bags anywhere, bank when open).
+- **Bag Painter** (required, installs with it on CurseForge): paint where things go in your bags and bank (`/tk paint` or `/bp`). Tradekeeper adds "<Profession> mats" areas, and deposits and withdrawals follow your painted areas and pins.
 - **Get Mats** on profession windows: pull a recipe's reagents from the bank or the open guild bank tab.
 - **Stock targets** and the **Keeper's Ledger**: keep a set amount in your bags, and see your mats across characters (fuzzy search, tooltip counts).
 - **Guild bank tab**: deposit outgrown/too-high mats into the open tab and restock from it, on click only.
-- **Sell / destroy marks**: two lists (`/tk marks`), click-to-mark mode that works with bag addons, key bindings, tooltip notes; at a vendor the Marked Items window opens with Sell and Destroy (asks first) buttons, bags only.
+- **BetterBags**: a category per profession ("Tailoring mats").
+- **Modules**: switch off the Ledger, Get Mats or the guild bank in Settings.
 - Reagent bag first, free slot reserve, stacking, bank bag choice, blacklist, Classic and Modern themes.
 - `/tk bug` error grabber for reports.
 
 ## Commands
 
-`/tk`, `/tk ledger`, `/tk why <item>`, `/tk keep <item> <n>`, `/tk sell [item]`, `/tk bug`, `/tk help all`.
+`/tk`, `/tk ledger`, `/tk why <item>`, `/tk keep <item> <n>`, `/tk paint`, `/tk setup`, `/tk tour`, `/tk bug`, `/tk help all`.
 
 ## Releasing
 
