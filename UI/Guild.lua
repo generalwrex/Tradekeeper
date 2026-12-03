@@ -65,24 +65,29 @@ local function CloneGuildTab(host)
   end
   -- Their normal / pushed / highlight / checked art. An atlas has to go through a texture object:
   -- handing its name to Set*Texture as if it were a file draws garbage (the black checked tab).
-  local function Tex(get, set, mode)
+  -- Their blend mode is copied too: the checked glow is a file drawn with ADD, and drawn plain
+  -- its black background covered our icon (seen in game 2026-12-02).
+  local function Tex(get, set, getMine, mode)
     local r = get and get(sbtn)
     if not r then return end
+    mode = (r.GetBlendMode and r:GetBlendMode()) or mode
     local atlas = r.GetAtlas and r:GetAtlas()
     if atlas then
       local t = b:CreateTexture()
       t:SetAtlas(atlas)
-      if mode and t.SetBlendMode then t:SetBlendMode(mode) end
       set(b, t)
     else
       local tex = r:GetTexture()
-      if tex then set(b, tex, mode) end
+      if not tex then return end
+      set(b, tex)
     end
+    local mine = getMine and getMine(b)
+    if mine and mode and mine.SetBlendMode then mine:SetBlendMode(mode) end
   end
-  Tex(sbtn.GetNormalTexture, b.SetNormalTexture)
-  Tex(sbtn.GetPushedTexture, b.SetPushedTexture)
-  Tex(sbtn.GetHighlightTexture, b.SetHighlightTexture, "ADD")
-  if sbtn.GetCheckedTexture then Tex(sbtn.GetCheckedTexture, b.SetCheckedTexture) end
+  Tex(sbtn.GetNormalTexture, b.SetNormalTexture, b.GetNormalTexture)
+  Tex(sbtn.GetPushedTexture, b.SetPushedTexture, b.GetPushedTexture)
+  Tex(sbtn.GetHighlightTexture, b.SetHighlightTexture, b.GetHighlightTexture, "ADD")
+  if sbtn.GetCheckedTexture then Tex(sbtn.GetCheckedTexture, b.SetCheckedTexture, b.GetCheckedTexture, "ADD") end
   local our = b:CreateTexture(nil, "ARTWORK")
   if icon then
     our:SetSize(icon:GetSize())
@@ -173,8 +178,13 @@ function GuildTabInfo()
       end
     end
     for _, g in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetCheckedTexture" }) do
-      local t = f[g] and f[g](f)
-      if t then Print(("   %s: atlas=%s file=%s %s"):format(g:sub(4), tostring(t.GetAtlas and t:GetAtlas()), tostring(t:GetTexture()), R(t))) end
+      -- one piece failing (seen in game) shouldn't stop the rest of the report
+      local ok, err = pcall(function()
+        local t = f[g] and f[g](f)
+        if t then Print(("   %s: atlas=%s file=%s blend=%s %s"):format(g:sub(4), tostring(t.GetAtlas and t:GetAtlas()),
+          tostring(t:GetTexture()), tostring(t.GetBlendMode and t:GetBlendMode()), R(t))) end
+      end)
+      if not ok then Print("   " .. g:sub(4) .. ": couldn't read (" .. tostring(err) .. ")") end
     end
   end
   local src = _G.GuildBankTab1
