@@ -8,11 +8,16 @@ Part of the Keeper family, alongside [Scrollkeeper](https://github.com/generalwr
 
 - **Setup + tour**: first-run setup (`/tk setup`) picks Simple (hides bank bag picks, Copy from, advanced Settings) or Advanced; `/tk tour` walks through the menu (advanced steps only in Advanced).
 - **Sorts on bank open** using your real recipes: usable mats to bags, outgrown (gray recipes only) and too-high (unlearned recipes only) to the bank.
-- **Per-profession settings** from the profession tabs in the menu, with "Apply to all".
+- **Bank All / Restore** (`/tk all`, `/tk restore`), and "Always bank all" per profession.
+- **Per-profession settings, per character** from the profession tabs in the menu, with "Apply to all" and "Copy from" (another character).
+- **Menu anywhere**: beside the bank, profession windows and guild bank, or on its own with `/tk` (draggable).
+- **Camping**: Blueprints count as recipe items, campfire wood stays in bags, camp objects are never moved. Optional: bank profession tools.
 - **Bag Painter** (optional, recommended): paint where things go in your bags and bank (`/tk paint` or `/bp`). Tradekeeper adds "<Profession> mats" areas, and deposits and withdrawals follow your painted areas and pins.
 - **Get Mats** on profession windows: pull a recipe's reagents from the bank or the open guild bank tab.
 - **Stock targets** and the **Keeper's Ledger**: keep a set amount in your bags, and see your mats across characters (fuzzy search, tooltip counts).
-- **Guild bank tab**: deposit outgrown/too-high mats into the open tab and restock from it, on click only.
+- **Guild bank tab**: deposit outgrown/too-high mats into the open tab, restock from it and let Get Mats use it, on click only.
+- **Ctrl + Alt + right-click item menu** (stock target, Bag Painter area, blacklist) and key bindings (menu, Ledger, item menu).
+- **Version check**: says when a newer version is out; the version number is the only thing it sends.
 - **BetterBags**: a category per profession ("Tailoring mats").
 - **Modules**: switch off the Ledger, Get Mats or the guild bank in Settings.
 - Reagent bag first, free slot reserve, stacking, bank bag choice, blacklist, Classic and Modern themes.
@@ -20,7 +25,7 @@ Part of the Keeper family, alongside [Scrollkeeper](https://github.com/generalwr
 
 ## Commands
 
-`/tk`, `/tk ledger`, `/tk why <item>`, `/tk keep <item> <n>`, `/tk paint`, `/tk setup`, `/tk tour`, `/tk bug`, `/tk help all`.
+`/tk`, `/tk all`, `/tk restore`, `/tk ledger`, `/tk why <item>`, `/tk keep <item> <n>`, `/tk paint`, `/tk tidy`, `/tk options`, `/tk setup`, `/tk tour`, `/tk bug`, `/tk help all`.
 
 ## Releasing
 
