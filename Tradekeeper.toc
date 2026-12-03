@@ -12,7 +12,7 @@
 ## IconTexture: Interface\AddOns\Tradekeeper\Media\Icon3
 ## SavedVariables: TradekeeperDB
 ## SavedVariablesPerCharacter: TradekeeperCharDB
-## Dependencies: Bagpainter
+## OptionalDeps: Bagpainter
 
 Libs\MortarStack\MortarStack.xml
 Core\Init.lua

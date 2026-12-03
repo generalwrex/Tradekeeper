@@ -9,7 +9,7 @@ Part of the Keeper family, alongside [Scrollkeeper](https://github.com/generalwr
 - **Setup + tour**: first-run setup (`/tk setup`) picks Simple (hides bank bag picks, Copy from, advanced Settings) or Advanced; `/tk tour` walks through the menu (advanced steps only in Advanced).
 - **Sorts on bank open** using your real recipes: usable mats to bags, outgrown (gray recipes only) and too-high (unlearned recipes only) to the bank.
 - **Per-profession settings** from the profession tabs in the menu, with "Apply to all".
-- **Bag Painter** (required, installs with it on CurseForge): paint where things go in your bags and bank (`/tk paint` or `/bp`). Tradekeeper adds "<Profession> mats" areas, and deposits and withdrawals follow your painted areas and pins.
+- **Bag Painter** (optional, recommended): paint where things go in your bags and bank (`/tk paint` or `/bp`). Tradekeeper adds "<Profession> mats" areas, and deposits and withdrawals follow your painted areas and pins.
 - **Get Mats** on profession windows: pull a recipe's reagents from the bank or the open guild bank tab.
 - **Stock targets** and the **Keeper's Ledger**: keep a set amount in your bags, and see your mats across characters (fuzzy search, tooltip counts).
 - **Guild bank tab**: deposit outgrown/too-high mats into the open tab and restock from it, on click only.

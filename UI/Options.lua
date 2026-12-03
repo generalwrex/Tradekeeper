@@ -58,7 +58,8 @@ function BuildOptions()
   sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
   sub:SetWidth(390)
   sub:SetJustifyH("LEFT")
-  sub:SetText("Bank options are in the Tradekeeper menu (the tab on the bank window).")
+  sub:SetText("Bank options are in the Tradekeeper menu (the tab on the bank window)."
+    .. ((HasBagPainter and not HasBagPainter()) and ("\n|cffff8040" .. BAGPAINTER_NOTE .. "|r") or ""))
 
   -- Everything else lives in the Tradekeeper menu on the bank window.
   -- Same striped "Label ...... on" rows as the menu (one per line; details in the tooltip)

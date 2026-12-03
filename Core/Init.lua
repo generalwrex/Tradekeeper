@@ -42,6 +42,7 @@ function AboutText()
   }
   local newest = NewestVersionHeard and NewestVersionHeard()
   if newest then lines[#lines + 1] = "|cff40ff40A newer version is out: " .. newest .. "|r" end
+  if HasBagPainter and not HasBagPainter() then lines[#lines + 1] = "|cffff8040" .. BAGPAINTER_NOTE .. "|r" end
   if #CREDITS > 0 then
     lines[#lines + 1] = " "
     lines[#lines + 1] = "|cffffd100Thanks to|r"

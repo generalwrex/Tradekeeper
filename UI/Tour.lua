@@ -53,7 +53,7 @@ TOUR_STEPS = {
   { title = "Keeper's Ledger", target = function() return popout and popout.ledgerBtn end,
     text = "Stock targets (\"always keep 20 of this in my bags\"; Restock now tops them up) and your mats across all your characters, with a search." },
   { title = "Paint my bags", advanced = true, target = function() return popout and popout.paintBtn end,
-    text = "The bag button opens Bag Painter (it comes with Tradekeeper): paint an area for each profession's mats right on your bags and bank, and that's where Tradekeeper puts them at the bank. Bag Painter's panel has its own short tour (the ? on it)." },
+    text = "The bag button opens Bag Painter (a separate addon; get it for the full experience): paint an area for each profession's mats right on your bags and bank, and that's where Tradekeeper puts them at the bank. Bag Painter's panel has its own short tour (the ? on it)." },
   { title = "Bank bags", advanced = true, target = function() return popout and popout.bankHeader end,
     text = "Pick which bank bags mats go in. With none picked, any bag is used." },
   { title = "Settings", target = function() return popout and popout.gear end,
