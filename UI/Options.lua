@@ -65,9 +65,8 @@ function BuildOptions()
   local opts = {
     { "button", "Tab on the bank window", "The Tradekeeper tab beside the bank. Off: /tk at the bank still works." },
     { "profTab", "Tab on profession windows", "The Tradekeeper tab beside profession windows, and the menu next to them." },
-    { "vendorAsk", "Vendor list at vendors", "At a vendor, when your To vendor / To destroy areas have something in them, the vendor list opens beside it. Nothing happens until you click." },
     { "bagCategories", "BetterBags categories", "With BetterBags: your mats get a category per profession (\"Tailoring mats\"). Does nothing without BetterBags." },
-    { "bagClickMenu", "Ctrl + Alt + right-click item menu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu (mark, blacklist, stock target, bank area).", advanced = true },
+    { "bagClickMenu", "Ctrl + Alt + right-click item menu", "Ctrl + Alt + right-click a bag item for Tradekeeper's menu (stock target, area, blacklist).", advanced = true },
     { "showErrors", "Errors in chat", "Also mention errors in chat. They're always saved for /tk bug.", advanced = true },
     { "matchBankBg", "Menu uses the bank's background", "Off: a plain dark background.", advanced = true },
     { "allProfTabs", "Tabs for professions you don't have", "Show every profession's tab. Ones you don't have are just for looking.", advanced = true },
