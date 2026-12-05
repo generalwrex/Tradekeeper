@@ -233,6 +233,7 @@ SlashCmdList.TRADEKEEPER = function(msg)
     local all = cmd == "help" and (rest or ""):lower() == "all"
     Print(all and "All commands:" or "Commands (|cffffd100/tk help all|r for the rest):")
     for _, line in ipairs(all and HELP_ALL or HELP) do print("  " .. line) end
+    print("  Help and chat: |cff69ccf0" .. DISCORD_URL .. "|r (|cffffd100/tk about|r has it to copy)")
   end
 end
 
@@ -242,4 +243,4 @@ do
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Commands.lua"] = "3.0.11"
+ns.stamps["Core/Commands.lua"] = "3.0.12"

@@ -27,6 +27,10 @@ Part of the Keeper family, alongside [Scrollkeeper](https://github.com/generalwr
 
 `/tk`, `/tk all`, `/tk restore`, `/tk ledger`, `/tk why <item>`, `/tk keep <item> <n>`, `/tk paint`, `/tk tidy`, `/tk options`, `/tk setup`, `/tk tour`, `/tk bug`, `/tk help all`.
 
+## Help and chat
+
+Come hang out on the [Mortarworks Discord](https://discord.gg/FcyJtQF74K). Tradekeeper has its own #help and #bugs there, and I'm generalwrex (Natop in game). Bugs can still go to [GitHub Issues](https://github.com/generalwrex/Tradekeeper/issues) too.
+
 ## Releasing
 
 Push a `v*` tag and the GitHub Action packages it with the BigWigs packager and uploads to CurseForge.

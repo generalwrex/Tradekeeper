@@ -52,9 +52,13 @@ Open each profession window once so Tradekeeper can read your recipes.
 
 **[Bag Painter](https://www.curseforge.com/wow/addons/bagpainter)** for painting where things go (optional, but you want it), and **Scrollkeeper** if you play a mage.
 
+## Help and chat
+
+Come hang out on the **[Mortarworks Discord](https://discord.gg/FcyJtQF74K)**. When you join, pick the addons you use and you'll get their sections: Tradekeeper has its own #help and #bugs. I'm generalwrex there (Natop in game).
+
 ## Found a bug?
 
-Type `/tk bug` in game and paste it in an issue on [GitHub](https://github.com/generalwrex/Tradekeeper/issues). Thanks!
+Type `/tk bug` in game and paste it in #bugs on Discord or in an issue on [GitHub](https://github.com/generalwrex/Tradekeeper/issues). Thanks!
 
 ## Support
 

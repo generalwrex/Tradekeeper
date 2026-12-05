@@ -82,7 +82,7 @@ function ShowBugReport()
     title:SetText("Tradekeeper Bug Report")
     local hint = w:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     hint:SetPoint("TOP", title, "BOTTOM", 0, -4)
-    hint:SetText("Write what you were doing on the first line, then Ctrl+A, Ctrl+C.")
+    hint:SetText("Line 1: what you were doing. Ctrl+A, Ctrl+C, paste on GitHub or Discord #bugs.")
     local close = CreateFrame("Button", nil, w, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -4, -4)
     local scroll = CreateFrame("ScrollFrame", nil, w, "UIPanelScrollFrameTemplate")
@@ -108,4 +108,4 @@ function ShowBugReport()
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Bug.lua"] = "3.0.11"
+ns.stamps["UI/Bug.lua"] = "3.0.12"

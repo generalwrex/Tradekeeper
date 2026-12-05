@@ -233,4 +233,4 @@ end
 ns.UpdateMatsButton = UpdateMatsButton
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/GetMats.lua"] = "3.0.11"
+ns.stamps["UI/GetMats.lua"] = "3.0.12"

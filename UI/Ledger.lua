@@ -571,4 +571,4 @@ end
 _G.TradekeeperToggleSellMode = function() Safely("sell mode", function() SetSellMode(not sellMode) end) end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Ledger.lua"] = "3.0.11"
+ns.stamps["UI/Ledger.lua"] = "3.0.12"

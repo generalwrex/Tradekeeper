@@ -28,8 +28,10 @@ function InGlobal(fn, ...)
 end
 
 -- About: who made it, where to find them, who helped
-AUTHOR = "Natop (generalwrex)"
+AUTHOR = "generalwrex (Natop in game)"
 AUTHOR_CHARACTER = "Archmage Naage"
+-- Help and chat: the Mortarworks Discord (each addon has its own #help and #bugs)
+DISCORD_URL = "https://discord.gg/FcyJtQF74K"
 -- Everyone who helped, and what for: { "Name", "what they did" }
 CREDITS = {
 }
@@ -188,4 +190,4 @@ end
 ns.Safely = Safely
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Init.lua"] = "3.0.11"
+ns.stamps["Core/Init.lua"] = "3.0.12"

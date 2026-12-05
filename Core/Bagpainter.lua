@@ -76,4 +76,4 @@ hooks:SetScript("OnEvent", function()
 end)
 
 ns.stamps = ns.stamps or {}
-ns.stamps["Core/Bagpainter.lua"] = "3.0.11"
+ns.stamps["Core/Bagpainter.lua"] = "3.0.12"

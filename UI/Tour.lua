@@ -231,4 +231,4 @@ function TourHas(title)
 end
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Tour.lua"] = "3.0.11"
+ns.stamps["UI/Tour.lua"] = "3.0.12"

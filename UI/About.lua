@@ -46,11 +46,30 @@ local function BuildAbout()
   text:SetSpacing(4)
   w.text = text
 
+  -- Discord link: a box you can copy from (Ctrl+C), typing doesn't change it
+  local label = w:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  label:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+  label:SetText("Help and chat on Discord (click, then Ctrl+C):")
+  local link = CreateFrame("EditBox", nil, w, "InputBoxTemplate")
+  link:SetSize(286, 20)
+  link:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 6, -4)
+  link:SetAutoFocus(false)
+  link:SetFontObject("ChatFontNormal")
+  local function Reset(self) self:SetText(DISCORD_URL); self:SetCursorPosition(0) end
+  link:SetScript("OnTextChanged", function(self, user) if user then Reset(self); self:HighlightText() end end)
+  link:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+  link:SetScript("OnEditFocusLost", function(self) self:HighlightText(0, 0) end)
+  link:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  link:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+  Reset(link)
+  w.discord = link
+
   w:SetScript("OnShow", function(self)
     Safely("about", function()
       ApplyTheme()
       self.text:SetText(AboutText())
-      self:SetHeight(math.max(160, (self.text:GetStringHeight() or 80) + 100))
+      Reset(self.discord)
+      self:SetHeight(math.max(200, (self.text:GetStringHeight() or 80) + 150))
     end)
   end)
   tinsert(UISpecialFrames, "TradekeeperAbout")
@@ -64,4 +83,4 @@ end
 ns.ToggleAbout = ToggleAbout
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/About.lua"] = "3.0.11"
+ns.stamps["UI/About.lua"] = "3.0.12"

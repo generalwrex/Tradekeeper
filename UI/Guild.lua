@@ -224,4 +224,4 @@ ev:SetScript("OnEvent", function()
 end)
 
 ns.stamps = ns.stamps or {}
-ns.stamps["UI/Guild.lua"] = "3.0.11"
+ns.stamps["UI/Guild.lua"] = "3.0.12"
