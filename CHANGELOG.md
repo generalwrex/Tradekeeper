@@ -1,6 +1,6 @@
 # Tradekeeper changelog
 
-## Unreleased: 3.0.12
+## 3.0.12
 
 - There's a Discord now! The About window (/tk about) has the link to copy, and /tk help shows it too. Tradekeeper has its own #help and #bugs there
 
